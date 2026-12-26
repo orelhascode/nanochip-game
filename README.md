@@ -1,3 +1,3 @@
-# Nanochip: a abertura
+# Nanochip: the opening
 
-Cutscene de abertura de um jogo web em pixel art. Abre `index.html` num browser; não se instala nada.
+Opening cutscene of a pixel-art web game. Open `index.html` in a browser; nothing to install.

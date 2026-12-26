@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="pt">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nanochip: a abertura</title>
-<meta property="og:title" content="Nanochip: a abertura">
-<meta property="og:description" content="O Steve, uma pistola de raios e um chip de telemóvel.">
+<title>Nanochip: the opening</title>
+<meta property="og:title" content="Nanochip: the opening">
+<meta property="og:description" content="A professor, a five-terawatt laser and an impossible phone.">
 <style>html,body{margin:0;height:100%;background:#05040b;overflow:hidden;touch-action:manipulation}body{display:grid;place-items:center}canvas{display:block;image-rendering:pixelated}</style>
 </head>
 <body>
-<canvas id="jogo" aria-label="Cutscene de abertura do jogo Nanochip"></canvas>
+<canvas id="jogo" aria-label="Opening cutscene of the game Nanochip"></canvas>
 <script>
 // PIXEL — desenho em pixels verdadeiros: nada aqui usa arcos, curvas ou texto do browser, que ficariam esbatidos.
 // Todas as coordenadas são pixels do ecrã de 320×180.
@@ -66,7 +66,7 @@ window.Pixel = (() => {
   const G = {}; const TAB = '0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313086462 3649562050 0008070300 001C224100 0041221C00 2A1C7F1C2A 08083E0808 0080703000 0808080808 0000606000 2010080402 3E5149453E 00427F4000 7249494946 2141494D33 1814127F10 2745454539 3C4A494931 4121110907 3649494936 464949291E 0000140000 0040340000 0008142241 1414141414 0041221408 0201590906 3E415D594E 7C1211127C 7F49494936 3E41414122 7F4141413E 7F49494941 7F09090901 3E41415173 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F021C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 2649494932 03017F0103 3F4040403F 1F2040201F 3F4038403F 6314081463 0304780403 6159494D43 007F414141 0204081020 004141417F 0402010204 4040404040 0003070800 2054547840 7F28444438 3844444428 384444287F 3854545418 00087E0902 18A4A49C78 7F08040478 00447D4000 2040403D00 7F10284400 00417F4000 7C04780478 7C08040478 3844444438 FC18242418 18242418FC 7C08040408 4854545424 04043F4424 3C4040207C 1C2040201C 3C4030403C 4428102844 4C9090907C 4464544C44 0008364100 0000770000 0041360800 0201020402'.split(' ');
   const le = s => s.match(/../g).map(q => parseInt(q, 16));
   TAB.forEach((s, i) => G[String.fromCharCode(32 + i)] = le(s));
-  Object.entries({ '→': '08082A1C08', '≥': '51514A4A44', '≤': '444A4A5151', '·': '0000080000', 'µ': 'FC4040207C', '▸': '003E1C0800', '◂': '00081C3E00', '×': '2214081422', 'º': '0006090600', 'θ': '3C4A4A4A3C', 'λ': '6214081060', 'ı': '00447C4000' }).forEach(([k, s]) => G[k] = le(s));
+  Object.entries({ '→': '08082A1C08', '≥': '51514A4A44', '≤': '444A4A5151', '·': '0000080000', 'µ': 'FC4040207C', '▸': '003E1C0800', '◂': '00081C3E00', '×': '2214081422', 'º': '0006090600', '°': '0006090600', '²': '00090D0A00', '−': '0808080808', 'π': '047C047C04', 'Λ': '601C031C60', 'Δ': '6058465860', 'φ': '1C227F221C', 'θ': '3C4A4A4A3C', 'λ': '6214081060', 'ı': '00447C4000' }).forEach(([k, s]) => G[k] = le(s));
   const ACENTO = { '\u0301': [[3, 0], [2, 1]], '\u0300': [[1, 0], [2, 1]], '\u0302': [[2, 0], [1, 1], [3, 1]], '\u0303': [[1, 1], [2, 0], [3, 1], [4, 0]], '\u0327': [[2, 7], [1, 8]], '\u0308': [[1, 0], [3, 0]] };
   const simples = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const largura = (t, e = 1) => simples(t).length * 6 * e - e;
@@ -236,11 +236,11 @@ window.Arte = (() => {
   }
   function barra(c, nome) {
     R(c, P.k, 0, 0, 320, 15); R(c, P.c1, 0, 14, 320, 1); R(c, P.c3, 0, 15, 320, 1); R(c, P.k, 0, 16, 320, 1);
-    texto(c, nome, 5, 4, P.c4); emblema(c, 160, 7); texto(c, 'H dica  Esc sair', 315, 4, P.n5, 'dir');
+    texto(c, nome, 5, 4, P.c4); emblema(c, 160, 7); texto(c, 'H hint  Esc exit', 315, 4, P.n5, 'dir');
   }
   function placa(c, t, x, y, cor = P.p) { const l = largura(t) + 9; caixa(c, Math.round(x - l / 2), y - 6, l, 13, P.k, P.c2); texto(c, t, x, y - 3, cor, 'centro'); }
-  function dialogo(c, f, letras) {
-    const eSteve = f.quem === 'Steve';
+  function dialogo(c, f, letras, emCima) {
+    const eSteve = f.quem === 'Stivardo'; c.save(); if (emCima) c.translate(0, -103);
     R(c, P.k, 6, 122, 308, 54); R(c, P.c3, 7, 123, 306, 52); R(c, P.c1, 8, 124, 304, 50); R(c, P.n1, 9, 125, 302, 48);
     for (const [x, y] of [[8, 124], [309, 124], [8, 171], [309, 171]]) R(c, P.c4, x, y, 3, 3);
     caixa(c, 14, 130, 32, 38, P.n2, P.c2);
@@ -249,6 +249,7 @@ window.Arte = (() => {
     texto(c, f.quem, 52, 130, eSteve ? P.Y : P.c3);
     let resta = letras; partir(f.texto, 250).forEach((l, i) => { texto(c, l.slice(0, Math.max(0, resta)), 52, 142 + i * 10, P.p); resta -= l.length + 1; });
     if (letras >= f.texto.length) texto(c, 'Enter ▸', 306, 163, P.a1, 'dir');
+    c.restore();
   }
   return { P, TEMAS, steve, amigo, sombra, imagem, por, abismo, chao, vida, vapor, cano, canhao, emblema, barra, placa, dialogo, dentro, roda };
 })();
@@ -300,6 +301,9 @@ window.Motor = (() => {
 
   function mudar(nova) { cena = nova; falas = []; aoFechar = null; cortina = 1; if (cena.iniciar) cena.iniciar(); }
   function nivel(n) { niveis.push(n); }
+  // Um nível ganho chama isto: fica marcado no lobby e volta-se para lá.
+  const feitos = new Set();
+  function concluir(id) { feitos.add(id); mudar(Cartao); }
 
   function passo(dt) {
     tempo += dt; cortina = Math.max(0, cortina - dt * 2.5);
@@ -311,14 +315,14 @@ window.Motor = (() => {
         if (!falas.length && aoFechar) { const f = aoFechar; aoFechar = null; f(); }
       }
     } else {
-      if (premiu('KeyH') && cena.dica) falar([{ quem: 'Amigo', texto: cena.dica() }]);
+      if (premiu('KeyH') && cena.dica) falar([{ quem: 'Friend', texto: cena.dica() }]);
       cena.atualizar(dt);
     }
     novas.clear();
   }
   function pintar() {
     cena.desenhar(ctx, tempo);
-    if (falas.length) Arte.dialogo(ctx, falas[0], Math.floor(letras));
+    if (falas.length) Arte.dialogo(ctx, falas[0], Math.floor(letras), cena.falaEmCima);
     if (cortina > 0) {                                       // abre em quadrados, do centro para fora
       ctx.fillStyle = Pixel.P.k;
       for (let y = 0; y < A; y += 10) for (let x = 0; x < L; x += 10) if (Math.hypot(x - 155, (y - 85) * 1.5) / 210 > 1 - cortina) ctx.fillRect(x, y, 10, 10);
@@ -328,20 +332,23 @@ window.Motor = (() => {
   function ciclo(t) { const dt = Math.min((t - antes) / 1000, 1 / 20); antes = t; passo(dt); pintar(); requestAnimationFrame(ciclo); }
   function comecar(primeira) { mudar(primeira); requestAnimationFrame(t => { antes = t; ciclo(t); }); }
 
-  return { L, A, ctx, niveis, nivel, mudar, falar, mover, premiu, segura, agir, comecar, passo, pintar,
+  return { L, A, ctx, niveis, nivel, feitos, concluir, mudar, falar, mover, premiu, segura, agir, comecar, passo, pintar,
            get cena() { return cena; }, get aFalar() { return falas.length > 0; } };
 })();
 
-// CUTSCENE — o Steve pega na pistola de raios, o tiro faz ricochete no telemóvel e encolhe-o para dentro do chip.
-// Enter passa ao plano seguinte, Esc salta tudo.
-window.Cutscene = (() => {
-  const { P, R, caixa, linha, elipse, poli, trama, tela, comContorno, silhueta, texto, partir, roda } = Pixel;
-  const PLANOS = [4.2, 4.6, 3.2, 1.7, 2.6, 7.6];                     // duração de cada plano, em segundos
-  let plano, q, oficina, perto;
-  const seguinte = () => { q = 0; if (++plano >= PLANOS.length) Motor.mudar(Cartao); };
-  const entre = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+// CENÁRIOS — fundos parados da abertura e do lobby. Desenham-se uma vez e guardam-se; quem se mexe é desenhado por cima.
+// Escala dentro do chip: 2 pixels = 1 nm. O Stivardo tem 20 pixels, ou seja, 10 nm.
+window.Cenarios = (() => {
+  const { P, R, caixa, linha, elipse, poli, trama, texto, roda, acaso, tela } = Pixel;
+  const PEDRA = ['#2f2a44', '#4a4463', '#6f6685', '#9a8fa3', '#c9bba9'];
+  const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function brilho(c, cor, x, y, r, ry = r) {                                              // luz difusa em pixels, sem anéis
+    c.fillStyle = cor; c.globalAlpha = .34; x = Math.round(x); y = Math.round(y);
+    for (let j = -Math.round(ry); j <= ry; j++) for (let i = -Math.round(r); i <= r; i++) { const k = 1 - Math.hypot(i / r, j / ry); if (k > 0 && k * 15 > B4[((y + j) & 3) * 4 + ((x + i) & 3)]) c.fillRect(x + i, y + j, 1, 1); }
+    c.globalAlpha = 1;
+  }
 
-  // ----- Cenários -----
+  // Sala de tijolo, base do laboratório
   function fazerOficina() {
     const [f, c] = tela(320, 180), ale = Pixel.acaso(11);
     R(c, '#1d1426', 0, 0, 320, 180);
@@ -355,25 +362,182 @@ window.Cutscene = (() => {
     [[128, 12, P.t2], [136, 9, P.m1], [144, 14, P.c3], [153, 8, P.v0], [164, 15, P.t1], [176, 10, P.c2], [186, 13, P.m0]].forEach(([x, a, k]) => { caixa(c, x, 47 - a, 8, a, k); R(c, P.br, x + 2, 49 - a, 1, 3); });
     return f;
   }
-  function bancada(c, x, y, l) { caixa(c, x, y, l, 7, P.c2); R(c, P.c3, x + 1, y + 1, l - 2, 1); caixa(c, x + 6, y + 6, 7, 34, P.c1); caixa(c, x + l - 13, y + 6, 7, 34, P.c1); }
-  function telemovel(c, x, y, e, brilho) {                                                // aberto, com o chip à vista
-    caixa(c, x, y, 22 * e, 40 * e, P.n3, P.k); R(c, P.n0, x + 2, y + 2, 22 * e - 4, 40 * e - 4);
-    R(c, P.t1, x + 4 * e, y + 5 * e, 14 * e, e); R(c, P.t1, x + 4 * e, y + 33 * e, 14 * e, e); R(c, P.t1, x + 17 * e, y + 6 * e, e, 28 * e);
-    R(c, P.c2, x + 5 * e, y + 26 * e, 12 * e, 5 * e); caixa(c, x + 6 * e, y + 12 * e, 10 * e, 10 * e, brilho ? P.e2 : P.t2, P.c3); R(c, brilho ? P.br : P.e1, x + 9 * e, y + 15 * e, 4 * e, 4 * e);
+  // Politécnico de Milão, Piazza Leonardo da Vinci
+  function polimi(c) {
+    for (let y = 0; y < 150; y++) R(c, y < 40 ? '#0b0a20' : y < 72 ? '#14122f' : y < 98 ? '#211a44' : '#352456', 0, y, 320, 1);
+    for (const y of [38, 70, 96]) trama(c, y === 38 ? '#14122f' : y === 70 ? '#211a44' : '#352456', 0, y, 320, 4);
+    const a = acaso(23); for (let i = 0; i < 46; i++) R(c, i % 5 ? P.n5 : P.br, a() * 320, 16 + a() * 60);
+    brilho(c, P.p, 270, 38, 26); elipse(c, '#f3e9c0', 270, 38, 11); elipse(c, '#0b0a20', 265, 35, 9);
+    // Milão ao fundo: agulhas do Duomo e telhados
+    const D = '#19143a'; for (const [x, l, h] of [[0, 26, 30], [18, 20, 40], [284, 22, 34], [302, 20, 42]]) R(c, D, x, 146 - h, l, h);
+    for (const [x, h] of [[4, 40], [9, 46], [14, 54], [19, 48], [24, 42]]) { R(c, D, x, 146 - h, 3, h); R(c, D, x + 1, 141 - h, 1, 6); }
+    // corpo do edifício
+    const x0 = 30, x1 = 290, base = 138; R(c, P.k, x0 - 2, 64, x1 - x0 + 4, base - 63);
+    R(c, PEDRA[2], x0, 70, x1 - x0, base - 70); for (let y = 108; y < base; y += 5) R(c, PEDRA[1], x0, y, x1 - x0, 1);
+    R(c, PEDRA[3], x0 - 4, 66, x1 - x0 + 8, 3); R(c, PEDRA[4], x0 - 4, 65, x1 - x0 + 8, 1); R(c, PEDRA[1], x0 - 2, 69, x1 - x0 + 4, 1);
+    R(c, PEDRA[3], x0, 70, x1 - x0, 11); R(c, PEDRA[1], x0, 81, x1 - x0, 1); R(c, PEDRA[1], x0, 106, x1 - x0, 1); R(c, PEDRA[4], x0, 105, x1 - x0, 1);
+    for (let x = x0 + 2; x < x1; x += 3) R(c, PEDRA[3], x, 60, 1, 4); R(c, PEDRA[4], x0, 58, x1 - x0, 2); R(c, PEDRA[1], x0, 64, x1 - x0, 1);   // balaustrada
+    const V = [44, 73, 102, 131, 160, 189, 218, 247, 276];                              // nove vãos
+    for (let i = 0; i <= 9; i++) { const x = 30 + i * 29 - (i === 9 ? 5 : i ? 2 : 0); R(c, PEDRA[3], x, 82, 5, 56); R(c, PEDRA[4], x, 82, 1, 56); R(c, PEDRA[1], x + 4, 82, 1, 56); R(c, PEDRA[4], x - 1, 82, 7, 2); R(c, PEDRA[4], x - 1, 134, 7, 4); if (i !== 1 && i !== 2 && i !== 7 && i !== 8) { R(c, PEDRA[3], x + 1, 55, 3, 4); elipse(c, PEDRA[4], x + 2, 53, 2); } }
+    const luz = [0, 0, 0, 1, 0, 0, 1, 0, 0];
+    V.forEach((x, i) => {
+      const pav = i === 1 || i === 7, porta = i > 2 && i < 6, cor = luz[i] ? P.a1 : '#26406b';
+      if (pav) {                                                                        // frontão curvo, brasão, nicho com estátua
+        elipse(c, P.k, x, 66, 18, 11); elipse(c, PEDRA[4], x, 66, 17, 10); elipse(c, PEDRA[1], x, 67, 14, 8); R(c, PEDRA[3], x - 18, 66, 36, 3); R(c, PEDRA[4], x - 18, 65, 36, 1); R(c, PEDRA[2], x - 14, 69, 28, 12);
+        elipse(c, PEDRA[4], x, 72, 6, 8); elipse(c, PEDRA[2], x, 72, 4, 6); elipse(c, P.c3, x, 71, 2, 3); R(c, P.c4, x - 1, 69, 1, 3);
+        R(c, P.k, x - 3, 88, 7, 13); R(c, cor, x - 2, 89, 5, 11); elipse(c, P.k, x, 118, 5, 6); R(c, P.k, x - 5, 118, 10, 18); R(c, '#3f6b5c', x - 1, 117, 3, 9); R(c, '#5b8c78', x - 1, 115, 2, 3); R(c, PEDRA[3], x - 3, 126, 6, 8);
+        for (const d of [-14, 13]) { poli(c, P.k, [[x + d - 3, 58], [x + d, 27], [x + d + 1, 27], [x + d + 4, 58]]); poli(c, PEDRA[4], [[x + d - 2, 58], [x + d, 29], [x + d + 1, 29], [x + d + 2, 58]]); R(c, PEDRA[2], x + d + 1, 38, 1, 20); }
+      } else { elipse(c, PEDRA[4], x, 90, 7, 7); R(c, PEDRA[4], x - 7, 90, 14, 11); elipse(c, P.k, x, 90, 5, 5); R(c, P.k, x - 5, 90, 10, 11); elipse(c, cor, x, 90, 4, 4); R(c, cor, x - 4, 90, 8, 11); R(c, P.k, x, 86, 1, 15); R(c, P.k, x - 4, 92, 8, 1); R(c, P.k, x - 4, 97, 8, 1); }
+      R(c, PEDRA[4], x - 7, 101, 15, 1); for (let k = -6; k < 8; k += 2) R(c, PEDRA[4], x + k, 102, 1, 3);
+      if (porta) { elipse(c, PEDRA[4], x, 118, 8, 8); R(c, PEDRA[4], x - 8, 118, 16, 20); elipse(c, P.k, x, 118, 6, 6); R(c, P.k, x - 6, 118, 12, 20); if (i === 4) { elipse(c, P.c3, x, 119, 5, 5); R(c, P.c3, x - 5, 119, 10, 19); R(c, P.c4, x - 3, 120, 6, 18); } else { R(c, P.c0, x - 5, 119, 4, 19); R(c, P.c0, x + 1, 119, 4, 19); } }
+      else if (!pav) { R(c, P.k, x - 4, 117, 8, 13); R(c, '#1c2c4c', x - 3, 118, 6, 11); R(c, P.k, x, 118, 1, 11); R(c, P.k, x - 3, 123, 6, 1); }
+    });
+    texto(c, 'POLITECNICO DI MILANO', 160, 72, '#2a2038', 'centro');
+    const band = (x, cores) => { linha(c, P.k, x, 104, x + 4, 84); cores.forEach((k, i) => R(c, k, x - 3 + i * 2, 88 + (i === 1 ? 1 : 0), 2, 12)); };
+    band(160, ['#1f8a4c', '#f4f1e6', '#c8303a']); band(69, ['#2a4a9c', '#2a4a9c', '#2a4a9c']); R(c, P.a1, 68, 94); R(c, P.a1, 66, 92); band(251, ['#f4f1e6', '#c8303a', '#f4f1e6']); R(c, '#c8303a', 248, 94, 6, 2);
+    // escadaria, praça e candeeiros
+    for (let i = 0; i < 3; i++) R(c, i % 2 ? PEDRA[2] : PEDRA[3], 60 - i * 8, 138 + i * 2, 200 + i * 16, 2);
+    R(c, '#171229', 0, 144, 320, 10); trama(c, '#241c3c', 0, 144, 320, 6); poli(c, 'rgba(255,207,74,.25)', [[155, 144], [165, 144], [178, 151], [142, 151]]);
+    for (const x of [16, 304]) { elipse(c, '#12241f', x, 126, 13, 15); elipse(c, '#1d3a30', x - 3, 122, 8, 9); }
+    for (const x of [52, 268]) { brilho(c, P.a1, x, 116, 17); R(c, P.k, x - 1, 117, 2, 30); R(c, P.k, x - 3, 113, 6, 6); R(c, P.c4, x - 2, 114, 4, 4); }
   }
-  // Pistola de raios em latão. (0,0) é o punho; aponta para a direita. carga de 0 a 1.
-  function pistola(c, x, y, sobe, carga, t) {
-    const Y = d => y - sobe * d / 40;                                                      // inclinação simples
-    poli(c, P.c0, [[x - 3, y], [x + 4, y], [x + 1, y + 12], [x - 6, y + 12]]); R(c, P.c4, x + 5, y + 2, 1, 4); R(c, P.c4, x + 5, y + 6, 4, 1);
-    poli(c, P.c2, [[x - 8, Y(-8) - 9], [x + 22, Y(22) - 8], [x + 22, Y(22) + 1], [x - 8, Y(-8) + 2]]); linha(c, P.c4, x - 7, Y(-7) - 8, x + 21, Y(21) - 7);
-    elipse(c, carga > 0 ? P.e2 : P.e0, x + 3, Y(3) - 12, 6, 5); elipse(c, carga > .3 ? P.br : P.e1, x + 2, Y(2) - 13, 3, 2);
-    for (let i = 0; i < 4; i++) { const X = x + 23 + i * 5, on = carga * 4 > i; R(c, on ? P.e1 : P.c1, X, Y(X - x) - 10 + i, 3, 12 - i * 2); R(c, on ? P.br : P.c3, X, Y(X - x) - 9 + i, 1, 10 - i * 2); R(c, P.c0, X + 3, Y(X - x) - 5, 2, 3); }
-    poli(c, P.c3, [[x + 43, Y(43) - 6], [x + 50, Y(50) - 9], [x + 50, Y(50) + 3], [x + 43, Y(43)]]); if (carga > 0) elipse(c, P.e2, x + 51, Y(51) - 3, 1 + carga * 4 + Math.sin(t * 40));
+  // Laboratório de nanofotónica
+  function laboratorio(c) {
+    c.drawImage(fazerOficina(), 0, 0); const D = '#0a0916';
+    R(c, D, 32, 66, 50, 13); for (const [x, h] of [[33, 10], [38, 17], [43, 25], [48, 34], [53, 26], [60, 18], [66, 11], [72, 16], [78, 9]]) { poli(c, D, [[x - 3, 79], [x, 79 - h], [x + 1, 79 - h], [x + 4, 79]]); } R(c, P.c4, 48, 43, 1, 2);
+    R(c, P.c1, 56, 27, 2, 52); R(c, P.c1, 29, 52, 56, 2);
+    caixa(c, 118, 60, 88, 44, '#173a35', P.c1); texto(c, 'E = hf', 124, 66, '#b9d8cc'); texto(c, 'T = e', 124, 78, '#b9d8cc'); texto(c, '-2κL'.replace('κ', 'k'), 154, 74, '#b9d8cc'); texto(c, '10 nm?', 124, 91, P.a1); linha(c, '#b9d8cc', 170, 95, 198, 95); poli(c, '#b9d8cc', [[176, 94], [184, 72], [186, 72], [194, 94]]); R(c, '#173a35', 180, 88, 10, 6);
+    R(c, P.k, 222, 17, 2, 36); poli(c, P.c3, [[215, 60], [219, 52], [227, 52], [231, 60]]); R(c, P.c4, 217, 60, 12, 2); for (let i = 0; i < 32; i++) trama(c, 'rgba(255,207,74,.16)', 214 - i, 62 + i * 2, 18 + i * 2, 2, i);
+    caixa(c, 184, 126, 84, 5, P.c2); R(c, P.c3, 185, 127, 82, 1); caixa(c, 189, 130, 5, 17, P.c1); caixa(c, 258, 130, 5, 17, P.c1);
+    brilho(c, P.e1, 243, 117, 16); caixa(c, 238, 110, 11, 17, P.n0, P.n4); R(c, P.e1, 241, 115, 5, 5); R(c, P.br, 242, 116, 2, 2);
+    poli(c, PEDRA[4], [[224, 126], [226, 119], [224, 114], [232, 114], [230, 119], [232, 126]]); R(c, P.k, 224, 119, 8, 1); R(c, P.k, 227, 112, 2, 2); R(c, P.k, 233, 116, 2, 6);   // cafeteira moka
+    caixa(c, 268, 97, 49, 23, P.p); texto(c, 'VIETATO', 293, 100, P.r0, 'centro'); texto(c, 'ENTRARE', 293, 109, P.r0, 'centro');
   }
-  // O Steve em grande plano, virado para a direita. Jovem, baixo, louro, camisa branca e calça bege.
-  function steveGrande(c, { braco = 0, carga = 0, susto = false, t = 0 }) {
+  function escuro(c) { const [f, d] = tela(320, 180); d.drawImage(fazerOficina(), 40, 20, 160, 90, 0, 0, 320, 180); c.drawImage(f, 0, 0); c.fillStyle = 'rgba(12,8,22,.66)'; c.fillRect(0, 0, 320, 180); }
+  // Grande plano do telemóvel, com a cara do professor refletida
+  function vidro(c) {
+    escuro(c); c.fillStyle = 'rgba(8,6,18,.5)'; c.fillRect(0, 0, 320, 180); brilho(c, P.e1, 160, 82, 130, 90);
+    poli(c, P.k, [[60, 151], [84, 92], [118, 80], [118, 151]]); poli(c, P.s, [[63, 151], [86, 95], [118, 83], [118, 151]]); poli(c, P.d, [[63, 151], [74, 124], [100, 151]]);
+    R(c, P.k, 106, 14, 108, 137); R(c, P.n4, 108, 14, 104, 137); R(c, P.n0, 111, 14, 98, 137);
+    for (const [y, l] of [[26, 70], [36, 54], [118, 60], [130, 74], [142, 48]]) { R(c, P.t1, 118, y, l, 1); R(c, P.t1, 118 + l, y, 1, 9); R(c, P.t2, 117 + l, y + 8, 3, 3); }
+    for (const x of [120, 198]) { R(c, P.t1, x, 40, 1, 76); } caixa(c, 116, 20, 20, 13, P.c1, P.c2); 
+    // reflexo: a cara dele, de frente, em tons de vidro
+    { const x = 160, H = '#4f7f8c', h = '#86b9bd', F = '#2f5f74', f = '#3f7a8c', O = '#0c2231';
+      elipse(c, F, x, 56, 21, 25); elipse(c, f, x + 3, 53, 16, 20); R(c, F, x - 7, 76, 14, 14); poli(c, h, [[x - 24, 96], [x - 7, 84], [x, 92], [x + 7, 84], [x + 24, 96]]); elipse(c, F, x - 21, 57, 3, 5); elipse(c, F, x + 21, 57, 3, 5);
+      poli(c, H, [[x - 23, 54], [x - 25, 36], [x - 14, 22], [x + 6, 17], [x + 22, 25], [x + 25, 42], [x + 22, 54], [x + 17, 40], [x + 2, 34], [x - 12, 41], [x - 18, 46]]); linha(c, h, x - 17, 32, x - 4, 23, 2); linha(c, h, x + 2, 22, x + 15, 26, 2);
+      for (const d of [-9, 9]) { elipse(c, '#a9dfe2', x + d, 55, 5, 6); elipse(c, O, x + d, 57, 2, 4); R(c, P.br, x + d - 1, 54, 2, 2); linha(c, H, x + d - 5, 46, x + d + 4, 45, 2); }
+      R(c, F, x - 1, 60, 3, 4); elipse(c, O, x, 71, 4, 3); R(c, f, x - 4, 68, 8, 2); }
+    for (let y = 15; y < 98; y += 3) R(c, 'rgba(10,9,22,.35)', 111, y, 98, 1);
+    for (let i = 0; i < 12; i++) caixa(c, 143 + i * 4, 101, 3, 38, P.c3); for (let i = 0; i < 7; i++) caixa(c, 137, 108 + i * 4, 58, 3, P.c3);
+    brilho(c, P.e1, 166, 120, 48, 34); caixa(c, 142, 104, 48, 32, P.n1, P.c3); trama(c, P.n2, 144, 106, 44, 28); Arte.emblema(c, 166, 115); texto(c, 'N-1', 166, 124, P.c4, 'centro');
+    poli(c, 'rgba(201,251,255,.13)', [[150, 14], [176, 14], [128, 151], [111, 151], [111, 126]]);
+    poli(c, P.k, [[92, 128], [128, 112], [134, 120], [130, 130], [104, 151], [84, 151]]); poli(c, P.s, [[95, 130], [127, 114], [132, 120], [128, 128], [104, 149], [88, 151]]); poli(c, '#ffe0c4', [[122, 117], [128, 115], [131, 120], [126, 123]]);     // polegar
+    for (const [y, a] of [[48, 13], [66, 14], [84, 14], [102, 13]]) { caixa(c, 207, y, 17, a, P.s); R(c, P.d, 208, y + a - 3, 15, 2); R(c, P.k, 207, y + 1, 1, a - 2); }
+  }
+  // O telemóvel, já do tamanho de uma praça
+  function mergulho(c) {
+    R(c, '#2a1712', 0, 0, 320, 180); for (let y = 14; y < 152; y += 12) { R(c, '#3b2018', 0, y, 320, 1); R(c, '#4a2a1e', 0, y + 1, 320, 3); } for (let i = 0; i < 22; i++) R(c, '#1f100d', (i * 71) % 320, 16 + (i * 29) % 132, 22, 1);
+    poli(c, 'rgba(6,4,16,.6)', [[66, 151], [122, 30], [240, 30], [300, 151]]);
+    poli(c, P.k, [[54, 152], [114, 24], [224, 24], [286, 152]]); poli(c, P.n4, [[57, 152], [116, 26], [222, 26], [283, 152]]); poli(c, P.n0, [[64, 152], [120, 30], [218, 30], [276, 152]]);
+    const X = (u, y) => 170 + (u - .5) * (98 + (y - 30) * .935);                          // coluna u (0 a 1) à altura y, em perspetiva
+    for (const y of [36, 43, 52, 63, 122, 138]) linha(c, P.t1, X(.06, y), y, X(.94, y), y); for (const u of [.1, .22, .78, .9]) linha(c, P.t1, X(u, 32), 32, X(u, 150), 150);
+    for (const [u, y] of [[.1, 43], [.22, 63], [.78, 52], [.9, 122], [.22, 138], [.78, 138]]) R(c, P.t2, X(u, y) - 1, y - 1, 3, 3);
+    for (let i = 0; i < 8; i++) { linha(c, P.c3, X(.33 + i * .05, 68), 68, X(.33 + i * .05, 72), 72, 2); linha(c, P.c3, X(.33 + i * .05, 112), 112, X(.33 + i * .05, 118), 118, 3); }
+    brilho(c, P.e1, 170, 92, 70, 36); poli(c, P.c3, [[X(.3, 72), 72], [X(.7, 72), 72], [X(.7, 112), 112], [X(.3, 112), 112]]); poli(c, P.n1, [[X(.31, 74), 74], [X(.69, 74), 74], [X(.69, 110), 110], [X(.31, 110), 110]]);
+  }
+  // O chip visto de cima
+  function cidade(c) {
+    R(c, P.n0, 0, 0, 320, 180); const a = acaso(41); R(c, P.c1, 22, 16, 276, 134); R(c, P.c3, 23, 17, 274, 132); R(c, P.k, 25, 19, 270, 128);
+    for (let i = 0; i < 22; i++) for (const y of [21, 139]) { caixa(c, 29 + i * 12, y, 8, 6, P.c4, P.c1); } for (let i = 0; i < 9; i++) for (const x of [27, 285]) caixa(c, x, 31 + i * 12, 7, 8, P.c4, P.c1);
+    const blocos = [[38, 31, 74, 44, 'mem'], [116, 31, 50, 26, 'log'], [170, 31, 50, 26, 'log'], [224, 31, 57, 44, 'mem'], [38, 79, 44, 56, 'log'], [86, 79, 26, 56, 'mem'], [224, 79, 57, 26, 'log'], [224, 109, 57, 26, 'mem'], [116, 111, 104, 24, 'log'], [116, 61, 104, 46, 'nuc']];
+    blocos.forEach(([x, y, l, h, tipo]) => {
+      R(c, tipo === 'mem' ? '#1b1a4a' : tipo === 'log' ? '#0f3640' : '#2b1240', x, y, l, h); R(c, tipo === 'nuc' ? P.m1 : P.n3, x, y, l, 1); R(c, tipo === 'nuc' ? P.m1 : P.n3, x, y, 1, h);
+      if (tipo === 'mem') for (let j = 2; j < h - 1; j += 3) for (let i = 2; i < l - 1; i += 3) R(c, a() < .12 ? P.e1 : (i / 3 | 0) % 6 === 5 ? P.n1 : P.n4, x + i, y + j, 2, 1);
+      else if (tipo === 'log') for (let k = 0; k < l * h / 16; k++) { const v = a() < .5; R(c, a() < .1 ? P.a1 : a() < .4 ? P.t2 : P.t1, x + 1 + a() * (l - 8), y + 1 + a() * (h - 6), v ? 1 : 2 + a() * 5, v ? 1 + a() * 4 : 1); }
+    });
+    brilho(c, P.m1, 168, 84, 46, 20); for (let i = 0; i < 5; i++) { const r = 20 - i * 4; elipse(c, i % 2 ? '#2b1240' : P.m1, 168, 84, r * 1.6, r * .8); } Arte.emblema(c, 168, 84);
+  }
+  // Camadas de cobre, em corte
+  function cobre(c) {
+    for (let y = 0; y < 180; y++) R(c, y % 2 ? '#0d1a2c' : '#0b1626', 0, y, 320, 1);
+    const cam = [[14, 26, 66, 30], [47, 18, 44, 22], [72, 13, 30, 15], [92, 10, 22, 11], [108, 7, 16, 8], [120, 6, 12, 6], [131, 5, 10, 5], [141, 5, 8, 4]];
+    cam.forEach(([y, h, passo, larg], i) => {
+      R(c, '#16304a', 0, y - 2, 320, 1);
+      for (let x = (i * 13) % passo - passo; x < 320; x += passo) {
+        if (Math.abs(x + larg / 2 - 160) < 24) continue;                                  // o poço por onde ele cai
+        if (i % 2) { R(c, P.k, x, y, larg, h); R(c, P.c2, x + 1, y + 1, larg - 2, h - 2); R(c, P.c4, x + 1, y + 1, larg - 2, 1); R(c, P.c1, x + 1, y + h - 2, larg - 2, 1); }
+        else { R(c, P.k, x, y, larg, h); R(c, P.c3, x + 1, y + 1, larg - 2, h - 2); R(c, P.c4, x + 2, y + 2, Math.max(1, larg - 8), 1); if (h > 9) trama(c, P.c2, x + 2, y + h - 6, larg - 4, 4); }
+        const n = cam[i + 1]; if (n && ((x / passo | 0) + i) % 2 === 0) { const v = Math.max(2, larg * .3 | 0), X = x + (larg - v) / 2; R(c, P.k, X - 1, y + h, v + 2, n[0] - y - h); R(c, P.c2, X, y + h, v, n[0] - y - h); R(c, P.c3, X, y + h, 1, n[0] - y - h); }
+      }
+    });
+    brilho(c, P.e1, 160, 148, 40, 22);
+  }
+  function rede(c, x, y, l, a, cor, cor2) { for (let j = 0; j < a; j += 4) for (let i = (j >> 2) % 2 * 3; i < l; i += 6) { R(c, cor, x + i, y + j, 2, 1); R(c, cor2, x + i, y + j + 1, 1, 1); } }   // átomos de silício
+  function cristal(c, x, y, l, a, claro, medio, fundo) {                                    // fonte ou dreno: cresce em losango
+    poli(c, P.k, [[x, y - 1], [x + l / 2 + 1, y + a / 2], [x, y + a + 1], [x - l / 2 - 1, y + a / 2]]); poli(c, medio, [[x, y], [x + l / 2, y + a / 2], [x, y + a], [x - l / 2, y + a / 2]]);
+    poli(c, claro, [[x, y], [x, y + a / 2], [x - l / 2, y + a / 2]]); poli(c, fundo, [[x, y + a / 2], [x + l / 2, y + a / 2], [x, y + a]]); linha(c, P.br, x - 1, y + 2, x - l / 2 + 3, y + a / 2 - 1);
+  }
+  // Avenida de transístores
+  function avenida(c) {
+    R(c, '#0a0c1e', 0, 0, 320, 180); const hx = 160, hy = 78; brilho(c, P.e1, hx, hy, 90, 40); brilho(c, P.m1, hx, hy, 30, 18);
+    for (let i = 0; i < 7; i++) { const u = (i - 3) * 70; poli(c, P.c1, [[hx + u * .06, 60], [hx + u * .06 + 1, 60], [hx + u * 1.9 + 34, 14], [hx + u * 1.9, 14]]); poli(c, P.c3, [[hx + u * .06, 60], [hx + u * .06 + 1, 60], [hx + u * 1.9 + 9, 14], [hx + u * 1.9, 14]]); }                                  // teto de cobre
+    for (let y = 84; y < 152; y++) { const k = (y - 78) / 74; R(c, k < .25 ? '#121c40' : '#182450', 0, y, 320, 1); }
+    for (let j = 0; j < 15; j++) { const k = Math.pow((j + 1) / 15, 1.9), y = 82 + k * 70; for (let i = -24; i <= 24; i++) { const x = hx + (i + (j % 2) / 2) * (2 + k * 15); if (x > 0 && x < 320) R(c, k > .4 ? '#3c56a8' : '#26376f', x, y, 1 + (k > .3) + (k > .7), 1 + (k > .6)); } }
+    for (const u of [-2.4, -.8, .8, 2.4]) { poli(c, '#33519c', [[hx + u * 4, 82], [hx + u * 4 + 1, 82], [hx + u * 62 + 15, 152], [hx + u * 62 - 15, 152]]); poli(c, '#6d95e0', [[hx + u * 4, 82], [hx + u * 4 + 1, 82], [hx + u * 62 - 9, 152], [hx + u * 62 - 15, 152]]); }                           // aletas de silício
+    for (const k of [.1, .17, .28, .46, .76, 1.25]) {                                      // portas em arco, cada vez mais perto
+      const l = 300 * k, top = hy - 92 * k, ch = hy + 56 * k, pil = 46 * k, e = Math.max(1, 5 * k), t = k < .2 ? ['#1c1a44', '#2a2760', P.t1] : k < .4 ? [P.n2, P.n3, P.t2] : [P.n3, P.n4, P.e1];
+      for (const s of [-1, 1]) { const x = s < 0 ? hx - l / 2 - pil : hx + l / 2; R(c, P.k, x - 1, top, pil + 2, ch - top); R(c, t[0], x, top, pil, ch - top); R(c, t[1], x, top, e, ch - top); R(c, t[2], s < 0 ? x + pil - e : x, top + 28 * k, Math.max(1, e / 2), ch - top - 28 * k); for (let y = top + 34 * k; y < ch - 4; y += 22 * k) { R(c, P.c3, x + pil / 2 - e / 2, y, e, e); } }
+      R(c, P.k, hx - l / 2 - pil, top - 1, l + pil * 2, 30 * k); R(c, t[0], hx - l / 2 - pil, top, l + pil * 2, 27 * k); R(c, t[1], hx - l / 2 - pil, top, l + pil * 2, e); R(c, t[2], hx - l / 2, top + 27 * k, l, Math.max(1, e / 2));
+    }
+    elipse(c, P.t1, 160, 140, 18, 5); elipse(c, P.t0, 160, 140, 14, 3);
+    R(c, P.br, 262, 145, 40, 1); R(c, P.br, 262, 143, 1, 5); R(c, P.br, 301, 143, 1, 5); texto(c, '20 nm', 282, 134, P.br, 'centro', 1, P.k);
+  }
+  // Mesa ótica: o laser de alta potência, os espelhos e o suporte onde vai ficar o telemóvel
+  function mesa(c) {
+    R(c, '#15101f', 0, 0, 320, 180); for (let y = 14; y < 118; y += 10) for (let x = (y / 10 & 1) * 12 - 12; x < 320; x += 24) R(c, '#1c1629', x, y, 23, 9);
+    Arte.cano(c, 0, 18, 320, 5); for (const x of [40, 214]) Arte.cano(c, x, 23, 5, 50);
+    caixa(c, 58, 30, 92, 36, P.k, P.r1); texto(c, 'DANGER', 104, 36, P.r1, 'centro', 2); texto(c, 'CLASS 4 LASER', 104, 54, P.p, 'centro');
+    R(c, P.k, 0, 116, 320, 35); R(c, P.n4, 0, 117, 320, 4); R(c, P.n5, 0, 117, 320, 1); R(c, P.n2, 0, 121, 320, 30); for (let x = 4; x < 320; x += 8) R(c, P.n1, x, 119, 2, 1); for (let x = 6; x < 320; x += 12) for (let y = 126; y < 150; y += 7) elipse(c, P.n1, x + (y % 2) * 6, y, 3, 2);
+    laser(c, 176, 76); for (const x of [150]) { R(c, P.k, x - 2, 96, 5, 21); R(c, P.c3, x - 1, 96, 3, 20); caixa(c, x - 5, 80, 11, 17, P.c2); R(c, P.e2, x - 3, 82, 7, 13); }
+    suporte(c, 92, 117);
+  }
+  function suporte(c, x, y) { R(c, P.k, x - 8, y - 5, 17, 6); R(c, P.c2, x - 7, y - 4, 15, 4); R(c, P.k, x - 2, y - 12, 5, 8); R(c, P.c3, x - 1, y - 12, 3, 8); R(c, P.k, x - 9, y - 15, 19, 4); R(c, P.c3, x - 8, y - 14, 17, 2); }
+  // O laser: tubo de latão com bobinas e um cristal de safira. (x, y) é a ponta por onde sai o feixe.
+  function laser(c, x, y) {
+    caixa(c, x + 14, y - 16, 134, 34, P.c1); R(c, P.c3, x + 15, y - 15, 132, 2); R(c, P.c0, x + 15, y + 13, 132, 4); for (let i = 0; i < 6; i++) { caixa(c, x + 24 + i * 20, y - 20, 8, 42, P.c2); R(c, P.c4, x + 25 + i * 20, y - 19, 2, 40); }
+    poli(c, P.k, [[x - 2, y - 5], [x + 15, y - 12], [x + 15, y + 14], [x - 2, y + 7]]); poli(c, P.c3, [[x, y - 3], [x + 14, y - 10], [x + 14, y + 12], [x, y + 5]]); R(c, P.e1, x - 1, y - 2, 2, 7);
+    caixa(c, x + 34, y - 8, 6, 18, P.n0); R(c, '#ff7a9c', x + 35, y - 6, 4, 14); caixa(c, x + 74, y - 8, 6, 18, P.n0); R(c, '#ff7a9c', x + 75, y - 6, 4, 14);
+    for (const d of [22, 120]) { R(c, P.k, x + d, y + 18, 10, 24); R(c, P.c2, x + d + 1, y + 18, 8, 22); }
+  }
+  // Painel de comando do laser, em grande plano
+  function painel(c) {
+    R(c, '#1a1210', 0, 0, 320, 180); R(c, P.k, 24, 20, 236, 126); R(c, P.c1, 26, 22, 232, 122); R(c, P.c2, 28, 24, 228, 118); trama(c, P.c1, 28, 96, 228, 46); R(c, P.c4, 28, 24, 228, 1);
+    for (const [x, y] of [[33, 29], [249, 29], [33, 135], [249, 135]]) { elipse(c, P.k, x, y, 3); elipse(c, P.c4, x, y, 2); }
+    caixa(c, 44, 30, 118, 12, P.k, P.c3); texto(c, 'PEAK POWER', 103, 33, P.c4, 'centro');
+    elipse(c, P.k, 103, 100, 53, 51); elipse(c, P.c3, 103, 100, 51, 49); elipse(c, P.p, 103, 100, 46, 44); R(c, P.c2, 44, 118, 118, 24); R(c, P.c1, 44, 142, 118, 2); R(c, P.k, 44, 144, 118, 2); R(c, '#1a1210', 44, 146, 118, 8); R(c, P.k, 52, 117, 102, 2);
+    for (let i = 0; i <= 10; i++) { const a = Math.PI * (1 + i / 10), g = i > 7 ? P.r1 : P.k; linha(c, g, 103 + Math.cos(a) * 34, 113 + Math.sin(a) * 46, 103 + Math.cos(a) * 40, 113 + Math.sin(a) * 53, i % 5 ? 1 : 2); } texto(c, 'LOW', 64, 107, P.k); texto(c, 'MAX', 126, 107, P.r0);
+    caixa(c, 176, 34, 72, 26, P.k, P.c3); caixa(c, 176, 68, 72, 12, P.k, P.c3); texto(c, 'PULSE 30 fs', 212, 71, P.p, 'centro');
+  }
+
+  const feitos = {}, TODOS = { oficina: null, polimi, laboratorio, escuro, vidro, mergulho, cidade, cobre, avenida, mesa, painel };
+  function de(nome) { if (!feitos[nome]) { const [f, c] = tela(320, 180); TODOS[nome](c); feitos[nome] = f; } return feitos[nome]; }
+  // Prepara um cenário por chamada (o título chama isto), para a cutscene não soluçar.
+  function aquecer() { const n = Object.keys(TODOS).find(k => TODOS[k] && !feitos[k]); if (n) de(n); }
+  return { de, aquecer, brilho, laser, suporte };
+})();
+
+// CUTSCENE — Politécnico de Milão, noite. O Professor Stivardo aponta o laser de alta potência a um telemóvel impossível;
+// o café cai no painel, o laser vai ao máximo e o chip dobra o feixe para cima dele. Encolhe e cai lá para dentro.
+// Enter passa ao plano seguinte, Esc salta tudo. Fundos: cenarios.js.
+window.Cutscene = (() => {
+  const { P, R, caixa, linha, elipse, poli, trama, tela, comContorno, silhueta, texto, partir, roda } = Pixel;
+  let plano, q;
+  const entre = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+
+  // O Stivardo em grande plano, virado para a direita. Jovem, baixo, louro, camisa branca e calça bege.
+  function grande(c, { braco = 0, susto = false, t = 0, mao = 'nada' }) {
     poli(c, P.B, [[33, 92], [47, 92], [46, 121], [37, 121]]); poli(c, P.b, [[24, 90], [40, 90], [37, 122], [26, 122]]); linha(c, P.B, 32, 96, 32, 120);   // calça
-    poli(c, P.m0 && '#5a3218', [[25, 121], [38, 121], [42, 127], [25, 127]]); poli(c, '#7d4a26', [[38, 121], [47, 121], [51, 127], [38, 127]]);        // sapatos
+    poli(c, '#5a3218', [[25, 121], [38, 121], [42, 127], [25, 127]]); poli(c, '#7d4a26', [[38, 121], [47, 121], [51, 127], [38, 127]]);        // sapatos
     poli(c, P.w, [[22, 58], [28, 52], [43, 52], [48, 60], [47, 90], [23, 90]]); poli(c, P.g, [[22, 58], [27, 54], [29, 90], [23, 90]]);                    // camisa
     poli(c, P.g, [[40, 74], [47, 70], [47, 78]]); linha(c, P.g, 40, 60, 40, 88); for (const y of [66, 74, 82]) R(c, P.B, 41, y, 1, 1);
     R(c, '#5a3218', 23, 88, 25, 4); R(c, P.c4, 38, 88, 4, 4); R(c, P.c1, 39, 89, 2, 2);
@@ -387,109 +551,152 @@ window.Cutscene = (() => {
     poli(c, P.y, [[21, 38], [20, 22], [26, 12], [38, 8], [52, 10], [57, 18], [54, 24], [46, 20], [36, 24], [30, 24], [28, 32], [24, 32], [24, 40]]);
     poli(c, P.Y, [[22, 30], [22, 20], [28, 11], [40, 6], [53, 8], [58, 15], [54, 21], [45, 17], [34, 22], [29, 21], [26, 29]]);
     linha(c, P.h, 27, 17, 36, 10, 2); linha(c, P.h, 40, 9, 50, 11, 2); linha(c, P.y, 33, 20, 44, 14); linha(c, P.y, 25, 26, 28, 19);
-    // braço e pistola
+    // os óculos de laser que ele não encontra: na testa
+    linha(c, P.k, 22, 27, 38, 21, 3); linha(c, P.c1, 22, 27, 38, 21); for (const [x, y] of [[41, 20], [51, 20]]) { elipse(c, P.k, x, y, 6, 5); elipse(c, P.c3, x, y, 5, 4); elipse(c, '#2e9e6b', x, y, 3, 3); R(c, P.e2, x - 2, y - 2, 2, 1); }
+    // braço
     const mx = 52 + (susto ? Math.sin(t * 60) : 0), my = 78 - braco * 18;
     poli(c, P.g, [[25, 58], [34, 56], [40, my + 4], [33, my + 8]]); poli(c, P.w, [[27, 57], [35, 57], [41, my + 1], [35, my + 6]]);
     poli(c, P.s, [[35, my + 1], [40, my - 1], [mx + 1, my], [mx + 1, my + 6], [38, my + 7]]); linha(c, P.d, 38, my + 6, mx, my + 5);
-    pistola(c, mx, my - 1, braco * 3, carga, t); R(c, P.s, mx - 3, my, 7, 6); R(c, P.d, mx - 3, my + 2, 7, 1); R(c, P.d, mx - 3, my + 4, 7, 1);
-    if (!susto && carga === 0) { linha(c, P.p, mx + 16, my - 4, mx + 18, my + 9); caixa(c, mx + 1, my + 9, 35, 21, P.p); texto(c, 'NÃO', mx + 19, my + 12, P.r0, 'centro'); texto(c, 'TOCAR', mx + 19, my + 20, P.r0, 'centro'); }
-  }
-  const figura = o => { const [f, c] = tela(120, 132); steveGrande(c, o); return f; };
-  function faixa(c, quem, t) {                                                              // barras de cinema e legenda
-    R(c, P.k, 0, 0, 320, 14); R(c, P.k, 0, 150, 320, 30); R(c, P.c2, 0, 13, 320, 1); R(c, P.c2, 0, 150, 320, 1);
-    texto(c, 'Esc saltar', 314, 3, P.n4, 'dir');
-    if (t) { const ls = partir(t, 300); ls.forEach((l, i) => texto(c, l, 160, (ls.length > 1 ? 156 : 161) + i * 11, quem === 'Steve' ? P.Y : P.p, 'centro')); }
-  }
-  function fundoPerto(c, t) {
-    c.drawImage(perto, 0, 0); roda(c, 292, 46, 24, 12, t * .4, [P.k, '#2a1a22', '#3b2530', '#4d303a']); roda(c, 258, 24, 14, 8, -t * .7, [P.k, '#2a1a22', '#3b2530', '#4d303a']);
-    bancada(c, 200, 118, 140); telemovel(c, 262, 77, 1, false);
-  }
-  function raio(c, x0, y0, x1, y1, t) {
-    const n = 9; let a = x0, b = y0;
-    for (const [esp, cor] of [[7, P.e0], [4, P.e1], [2, P.br]]) { a = x0; b = y0; for (let i = 1; i <= n; i++) { const k = i / n, w = i < n ? Math.sin(t * 50 + i * 2.7) * 4 : 0, x = entre(x0, x1, k), y = entre(y0, y1, k) + w; linha(c, cor, a, b, x, y, esp); a = x; b = y; } }
+    if (mao === 'telemovel') { caixa(c, mx - 1, my - 21, 7, 27, P.n0, P.n4); R(c, P.e1, mx - 1, my - 18, 1, 21); R(c, P.s, mx - 3, my, 7, 6); R(c, P.d, mx - 3, my + 2, 7, 1); R(c, P.d, mx - 3, my + 4, 7, 1); return; }
+    poli(c, P.s, [[mx - 2, my - 1], [mx + 5, my - 8], [mx + 8, my - 6], [mx + 6, my + 6], [mx - 1, my + 7]]); for (let i = 0; i < 3; i++) R(c, P.s, mx + 3 + i * 3, my - 11 + i, 2, 8); R(c, P.s, mx - 1, my - 6, 2, 6); R(c, P.d, mx + 1, my + 4, 5, 2);   // mão aberta
   }
 
-  // A viagem para dentro: cada etapa é uma escala real, de 1,65 m a 10 nm.
-  const ESCALAS = [['1 cm', 'uma unha'], ['0,1 mm', 'um cabelo'], ['1 µm', 'uma bactéria'], ['100 nm', 'um vírus'], ['10 nm', 'um transístor']];
-  function tunel(c, t) {
-    R(c, P.n0, 0, 0, 320, 180);
-    for (let i = 14; i >= 0; i--) {
-      const z = ((i / 15 - t * .55) % 1 + 1) % 1, k = Math.pow(1 - z, 3) * 1.5 + .02, l = 340 * k, a = 210 * k, x = 160 - l / 2, y = 82 - a / 2, cor = z > .7 ? P.n1 : z > .4 ? P.t1 : i % 3 ? P.t2 : P.c3, e = Math.max(1, Math.round(k * 5));
-      R(c, cor, x, y, l, e); R(c, cor, x, y + a, l, e); R(c, cor, x, y, e, a); R(c, cor, x + l, y, e, a + e);
-      if (z < .7) { const p = 10 * k; for (let j = 1; j < 6; j++) { R(c, P.c3, x + l * j / 6, y - p, p, p); R(c, P.c3, x + l * j / 6, y + a, p, p); } }
-    }
-    for (let i = 0; i < 26; i++) { const z = ((i * .137 + t * .9) % 1), an = i * 2.399, r = 8 + z * z * 210; linha(c, z > .5 ? P.e2 : P.e1, 160 + Math.cos(an) * r, 82 + Math.sin(an) * r * .6, 160 + Math.cos(an) * r * (1 + z * .12), 82 + Math.sin(an) * r * .6 * (1 + z * .12)); }
+  const figura = o => { const [f, c] = tela(120, 132); grande(c, o); return f; };
+  const retrato = (c, x, y, o) => comContorno(c, x, y, 120, 132, d => grande(d, o));
+  function faixa(c, quem, t) {                                                              // barras de cinema e legenda
+    R(c, P.k, 0, 0, 320, 14); R(c, P.k, 0, 150, 320, 30); R(c, P.c2, 0, 13, 320, 1); R(c, P.c2, 0, 150, 320, 1); texto(c, 'Esc skip', 314, 3, P.n4, 'dir');
+    if (t) { const ls = partir(t, 306); ls.forEach((l, i) => texto(c, l, 160, (ls.length > 1 ? 156 : 161) + i * 11, quem ? P.Y : P.p, 'centro')); }
   }
+  function escala(c, valor, nota) { faixa(c, '', ''); texto(c, valor, 160, 154, P.e1, 'centro', 2, P.t0); texto(c, nota, 160, 171, P.p, 'centro'); }
+  function raio(c, x0, y0, x1, y1, t) {
+    const n = 9; let a, b;
+    for (const [esp, cor] of [[7, P.e0], [4, P.e1], [2, P.br]]) { a = x0; b = y0; for (let i = 1; i <= n; i++) { const k = i / n, w = i < n ? Math.sin(t * 50 + i * 2.7) * 3 : 0, x = entre(x0, x1, k), y = entre(y0, y1, k) + w; linha(c, cor, a, b, x, y, esp); a = x; b = y; } }
+  }
+  function telemovel(c, x, y, aceso) {                                                      // aberto, com o chip à vista
+    caixa(c, x, y, 22, 40, P.n3, P.k); R(c, P.n0, x + 2, y + 2, 18, 36); R(c, P.t1, x + 4, y + 5, 14, 1); R(c, P.t1, x + 4, y + 33, 14, 1); R(c, P.t1, x + 17, y + 6, 1, 28);
+    R(c, P.c2, x + 5, y + 26, 12, 5); caixa(c, x + 6, y + 12, 10, 10, aceso ? P.e2 : P.t2, P.c3); R(c, aceso ? P.br : P.e1, x + 9, y + 15, 4, 4);
+  }
+  function caindo(c, x, y, volta, esc = 1) { const f = Arte.imagem('steve-baixo-1'), l = Math.max(1, Math.round(f.width * esc)), a = Math.max(1, Math.round(f.height * esc)); c.save(); c.translate(Math.round(x), Math.round(y)); c.rotate(Math.round(volta) * Math.PI / 2); c.drawImage(f, -l >> 1, -a >> 1, l, a); c.restore(); }
+  // Aproxima um cenário parado à volta de (x, y).
+  function zoom(c, nome, k, x, y) { const l = 320 / k, a = 180 / k; c.drawImage(Cenarios.de(nome), Math.max(0, Math.min(320 - l, x - l / 2)), Math.max(0, Math.min(180 - a, y - a / 2)), l, a, 0, 0, 320, 180); }
+  function tracos(c, t, n, x0, x1, vel) { for (let i = 0; i < n; i++) { const x = x0 + (i * 53) % (x1 - x0), y = 150 - (t * vel + i * 47) % 140; linha(c, i % 3 ? P.e0 : P.e2, x, y, x, y + 7); } }
+
+  // Bancada vista de perto: o Stivardo à esquerda, o telemóvel no suporte, o laser à direita.
+  const TX = 178, TY = 72;                                                                  // canto do telemóvel
+  function frente(c, t, carga) {
+    c.drawImage(Cenarios.de('escuro'), 0, 0); roda(c, 292, 40, 24, 12, t * .4, [P.k, '#2a1a22', '#3b2530', '#4d303a']);
+    R(c, P.k, 140, 124, 180, 27); R(c, P.n4, 140, 125, 180, 3); R(c, P.n2, 140, 128, 180, 23); for (let x = 146; x < 320; x += 10) R(c, P.n1, x, 126, 2, 1);
+    Cenarios.laser(c, 236, 92); Cenarios.suporte(c, TX + 11, 125); telemovel(c, TX, TY, carga > 0 && t % .4 < .2);
+    if (carga > 0) { for (let i = 0; i < 6; i++) if (carga * 6 > i) { R(c, P.e1, 262 + i * 20, 73, 4, 38); R(c, P.br, 263 + i * 20, 73, 1, 38); } elipse(c, P.e1, 235, 93, 2 + carga * 5 + Math.sin(t * 30)); elipse(c, P.br, 235, 93, 1 + carga * 3); }
+  }
+
+  // ----- Planos: [duração em segundos, desenhar(c, q, t)]. q é o tempo dentro do plano. -----
+  const PLANOS = [
+    [3.6, (c, q, t) => {                                                                    // 1. Milão
+      c.drawImage(Cenarios.de('polimi'), 0, 0); const x = entre(20, 160, q / 3);
+      if (Math.sin(t * 7) > .92) R(c, P.k, 50, 114, 4, 4);                                  // candeeiro que falha
+      Arte.steve(c, { x, y: x > 150 ? 144 : 149, dir: x > 158 ? 'cima' : 'lado', lado: 1, anda: q < 3 }, t);
+      faixa(c, '', 'Politecnico di Milano, 11:47 PM. Lights still on.');
+    }],
+    [4.2, (c, q, t) => {                                                                    // 2. Laboratório
+      c.drawImage(Cenarios.de('laboratorio'), 0, 0); roda(c, 268, 58, 22, 12, t * .4); roda(c, 292, 84, 11, 8, -t * .8);
+      Arte.vapor(c, 228, 112, t); Arte.steve(c, { x: entre(-10, 172, q / 2.4), y: 146, dir: 'lado', lado: 1, anda: q < 2.4 }, t);
+      q < 2.2 ? faixa(c, '', 'Nanophotonics Lab. Professor Stivardo is working late. Again.') : faixa(c, 's', 'Allora... where did I put my laser goggles?');
+    }],
+    [4.2, (c, q, t) => {                                                                    // 3. Encontra o telemóvel (com os óculos na testa)
+      c.drawImage(Cenarios.de('escuro'), 0, 0); roda(c, 292, 46, 24, 12, t * .4, [P.k, '#2a1a22', '#3b2530', '#4d303a']); caixa(c, 196, 118, 150, 7, P.c2); R(c, P.c3, 197, 119, 148, 1); caixa(c, 206, 124, 7, 34, P.c1);
+      Cenarios.brilho(c, P.e1, 128, 78, 56 + Math.sin(t * 5) * 5, 50); retrato(c, 60, 23, { braco: entre(.2, 1.15, q / .9), mao: 'telemovel' });
+      faixa(c, 's', q < 2.3 ? 'Mamma mia. A phone, lost in my lab ten years ago...' : '...and it is still ON?');
+    }],
+    [4.2, (c, q, t) => {                                                                    // 4. O chip por trás do vidro
+      zoom(c, 'vidro', entre(1, 1.35, q / 4), 164, 108);
+      faixa(c, 's', q < 2.2 ? 'Transistors of two nanometres. In a phone this old?' : 'Impossibile! Nobody could make this chip.');
+    }],
+    [4.4, (c, q, t) => {                                                                    // 5. A mesa ótica
+      c.drawImage(Cenarios.de('mesa'), 0, 0); const pos = q > 1.6;
+      for (let i = 0; i < 3; i++) R(c, (t * 3 + i | 0) % 3 ? P.r0 : P.r1, 290 + i * 8, 34, 4, 4);
+      if (pos) telemovel(c, 81, 63, false);
+      if (q > 2.6) { R(c, P.r0, 103, 78, 73, 1); R(c, P.r1, 103 + (t * 90 % 60), 78, 12, 1); }  // feixe fraco de alinhamento
+      Arte.steve(c, { x: entre(8, 64, q / 1.5), y: 143, dir: 'lado', lado: 1, anda: q < 1.5 }, t);
+      faixa(c, 's', q < 2.4 ? 'We scan it with the big laser. Minimum power.' : 'Five milliwatts. Piano, piano...');
+    }],
+    [4.4, (c, q, t) => {                                                                    // 6. O café cai no painel
+      c.drawImage(Cenarios.de('painel'), 0, 0); const cai = entre(0, 1, (q - 1.2) / .5), max = entre(0, 1, (q - 2) / 1.2), a = Math.PI * (1.06 + max * .9) + (max === 1 ? Math.sin(t * 40) * .02 : 0);
+      linha(c, P.k, 103, 113, 103 + Math.cos(a) * 36, 113 + Math.sin(a) * 47, 3); linha(c, P.r0, 103, 113, 103 + Math.cos(a) * 34, 113 + Math.sin(a) * 45); elipse(c, P.k, 103, 113, 5); elipse(c, P.c3, 103, 113, 3);
+      texto(c, max === 0 ? '5 mW' : max < .35 ? '5 W' : max < .7 ? '5 GW' : '5 TW', 212, 40, max > .7 ? P.r1 : max ? P.a1 : P.v1, 'centro', 2);
+      for (let i = 0; i < 3; i++) { const on = max > i / 3; elipse(c, P.k, 188 + i * 24, 100, 7); elipse(c, on ? P.r1 : P.r0, 188 + i * 24, 100, 5); if (on) R(c, P.br, 185 + i * 24, 97, 2, 2); }
+      if (cai > .5) { const d = entre(0, 44, (q - 1.5) / 1.4); for (const [x, l, k] of [[226, 9, 1], [238, 6, .7], [214, 5, .55], [204, 4, .35]]) { R(c, '#3a1a0c', x, 88, l, 22 + d * k); R(c, '#6b3416', x + 1, 88, 1, 20 + d * k); } R(c, '#3a1a0c', 200, 86, 56, 8); if (max > 0) for (let i = 0; i < 7; i++) { const g = i * .9 + Math.floor(t * 14) * 1.7; linha(c, i % 2 ? P.a1 : P.br, 214 + Math.cos(g) * 6, 112 + Math.sin(g) * 6, 214 + Math.cos(g) * (12 + i * 2), 112 + Math.sin(g) * (10 + i * 2)); } }
+      c.save(); c.translate(272, 78); c.rotate(-Math.round(cai * 6) / 6 * 1.7); poli(c, P.k, [[-15, -14], [15, -14], [10, 14], [-10, 14]]); poli(c, P.br, [[-13, -12], [13, -12], [8, 12], [-8, 12]]); poli(c, P.g, [[4, -12], [13, -12], [8, 12], [2, 12]]); R(c, P.k, 13, -8, 8, 13); R(c, P.br, 14, -6, 5, 9); R(c, '#1a1210', 14, -4, 3, 5); R(c, '#3a1a0c', -12, -13, 24, cai < .5 ? 3 : 5); c.restore(); if (cai > .5) { R(c, '#3a1a0c', 250, 78, 9, 14); R(c, '#6b3416', 251, 79, 1, 12); }
+      if (cai === 0) Arte.vapor(c, 272, 60, t);
+      faixa(c, 's', q < 1.2 ? 'And now, un espresso.' : 'No no no! L\'ESPRESSO!');
+    }],
+    [4.6, (c, q, t) => {                                                                    // 7. O laser carrega
+      const g = entre(.05, 1, q / 4); frente(c, t, g); trama(c, 'rgba(63,224,255,' + (.08 + g * .16).toFixed(2) + ')', 0, 14, 320, 136); retrato(c, 40 + Math.round(Math.sin(t * 40) * g), 23, { braco: 1.2, mao: 'nada', susto: true, t });
+      for (let i = 0; i < 8; i++) { const an = i * .8 + t * 6, r = 34 * (1 - (t * 1.6 + i / 8) % 1); R(c, P.e2, 235 + Math.cos(an) * r, 93 + Math.sin(an) * r, 2, 2); }
+      q < 2.8 ? faixa(c, '', '5 terawatts for 30 femtoseconds. More than the electric power used by the whole world.') : faixa(c, 's', 'Mannaggia! Off! OFF! SPEGNITI!');
+    }],
+    [1.8, (c, q, t) => {                                                                    // 8. O disparo: o chip dobra o feixe para cima dele
+      const f = figura({ braco: 1.2, mao: 'nada', susto: true, t }); frente(c, t, 1);
+      if (q < .5) { retrato(c, 40, 23, { braco: 1.2, mao: 'nada', susto: true, t }); raio(c, 235, 93, entre(235, TX + 11, q / .15), 92, t); elipse(c, P.br, TX + 11, 90, 3 + q * 16); }
+      else {
+        const par = Math.floor((q - .5) * 5) % 2;                                           // menos de 3 clarões por segundo: não acelerar (epilepsia)
+        if (par) { R(c, P.e2, 0, 14, 320, 136); telemovel(c, TX, TY, true); }
+        c.drawImage(silhueta(f, par ? P.k : P.e2), 40, 23); raio(c, 235, 93, TX + 11, 90, t); raio(c, TX + 11, 90, 82, 74, t + 1);
+        for (let i = 0; i < 10; i++) { const a = i * .63, r = 20 + (q * 90 + i * 9) % 46; linha(c, par ? P.m1 : P.br, 80 + Math.cos(a) * r, 80 + Math.sin(a) * r, 80 + Math.cos(a) * (r + 9), 80 + Math.sin(a) * (r + 9), 2); }
+        texto(c, 'ZZAP!', 210, 26, par ? P.m1 : P.a1, 'centro', 4, P.k);
+      }
+      faixa(c, '', '');
+    }],
+    [2.6, (c, q, t) => {                                                                    // 9. Encolhe e é puxado para o chip
+      frente(c, t, 0); const k = Math.pow(1 - Math.min(1, q / 2.1), 1.6), d = Math.max(.02, k), f = figura({ braco: 1.2, mao: 'nada', susto: true, t }), X = entre(TX + 11, 80, k), Y = 90 - Math.sin(k * Math.PI) * 34;
+      telemovel(c, TX, TY, t % .5 < .25); linha(c, P.e0, X, Y, TX + 11, 90, 3); linha(c, P.e2, X, Y, TX + 11, 90);
+      c.save(); c.translate(Math.round(X), Math.round(Y)); c.rotate(Math.round((1 - k) * 12) * Math.PI / 4); const l = Math.round(120 * d), a = Math.round(132 * d); if (l > 1) c.drawImage(f, -Math.round(l * .33), -a >> 1, l, a); c.restore();
+      if (q > 2.1) { const r = (q - 2.1) * 520; elipse(c, P.e2, TX + 11, 90, r); elipse(c, P.br, TX + 11, 90, r * .7); }
+      faixa(c, 's', q < 2.1 ? 'Mammaaaaaa...' : '');
+    }],
+    [2.6, (c, q, t) => {                                                                    // 10. Mergulho no telemóvel
+      zoom(c, 'mergulho', entre(1, 2.1, q / 2.6), 170, 92); const k = entre(1, 2.1, q / 2.6), on = (t * 1.6) % 1;
+      for (let i = 0; i < 3; i++) { const r = ((on + i / 3) % 1) * 34 * k; if (r > 2) { elipse(c, i % 2 ? P.e0 : P.e1, 160, 90, r, r * .42); elipse(c, P.n1, 160, 90, Math.max(1, r - 3), Math.max(1, (r - 3) * .42)); } } elipse(c, P.e2, 160, 90, 8 * k, 3 * k);
+      tracos(c, t, 7, 130, 190, 160); caindo(c, 160 + Math.sin(t * 5) * 4, entre(26, 82, q / 2.6), 2); texto(c, '1 cm', 14, 22, P.e1, 'esq', 2, P.k);
+      faixa(c, 's', 'The phone is GROWING! Or... no. Oh no.');
+    }],
+    [2.4, (c, q, t) => { zoom(c, 'cidade', entre(1, 2.6, Math.pow(q / 2.4, 1.5)), 168, 84); tracos(c, t, 9, 20, 300, 130); caindo(c, 160 + Math.cos(t * 4) * 14, 78 + Math.sin(t * 3) * 8, t * 5); escala(c, '1 mm', 'from above, a chip is a city at night'); }],
+    [2.6, (c, q, t) => {                                                                    // 12. Entre os fios de cobre
+      zoom(c, 'cobre', entre(1, 1.7, Math.pow(q / 2.6, 1.4)), 160, 150); tracos(c, t, 12, 138, 182, 210); caindo(c, 160 + Math.sin(t * 6) * 5, entre(20, 104, q / 2.6), t * 6);
+      escala(c, q < 1.3 ? '1 µm' : '100 nm', 'copper wires, thinner and thinner');
+    }],
+    [4, (c, q, t) => {                                                                      // 13. A catedral
+      c.drawImage(Cenarios.de('avenida'), 0, 0);
+      for (let i = 0; i < 8; i++) { const k = (t * .35 + i / 8) % 1, z = k * k, u = [-2.4, -.8, .8, 2.4][i % 4]; R(c, P.e0, 160 + u * (4 + z * 58) - 1, 82 + z * 66, 1 + z * 4, 1 + z * 2); R(c, P.e1, 160 + u * (4 + z * 58), 82 + z * 66, 1 + z * 2, 1 + z * 2); }
+      if (q < .5) caindo(c, 160, entre(10, 130, q / .5), 0); else { if (q < .8) for (const s of [-1, 1]) R(c, P.e2, 160 + s * (14 + (q - .5) * 60), 139, 5, 1); Arte.steve(c, { x: 160, y: 141, dir: q < 1.4 ? 'baixo' : 'cima' }, t); }
+      faixa(c, 's', q < 1.4 ? '' : 'Dio mio. It is a cathedral.');
+    }]
+  ];
 
   return {
-    iniciar() {
-      plano = 0; q = 0; oficina = oficina || fazerOficina();
-      if (!perto) { const [f, c] = tela(320, 180); c.drawImage(oficina, 40, 20, 160, 90, 0, 0, 320, 180); c.fillStyle = 'rgba(12,8,22,.62)'; c.fillRect(0, 0, 320, 180); perto = f; }
-    },
+    iniciar() { plano = 0; q = 0; },
     atualizar(dt) {
       if (Motor.premiu('Escape')) return Motor.mudar(Cartao);
-      q += dt; if (q >= PLANOS[plano] || Motor.premiu('Enter', 'Space')) seguinte();
+      q += dt; if (q >= PLANOS[plano][0] || Motor.premiu('Enter', 'Space')) { q = 0; if (++plano >= PLANOS.length) Motor.mudar(Cartao); }
     },
-    desenhar(c, t) {
-      if (plano === 0) {                                                                    // entra na oficina
-        c.drawImage(oficina, 0, 0); roda(c, 264, 60, 22, 12, t * .4); roda(c, 236, 84, 11, 8, -t * .8);
-        for (let i = 0; i < 32; i++) trama(c, 'rgba(255,207,74,.16)', 214 - i, 62 + i * 2, 18 + i * 2, 2, i);
-        R(c, P.k, 222, 17, 2, 36); poli(c, P.c3, [[215, 60], [219, 52], [227, 52], [231, 60]]); R(c, P.c4, 217, 60, 12, 2);
-        caixa(c, 184, 126, 74, 5, P.c2); R(c, P.c3, 185, 127, 72, 1); caixa(c, 189, 130, 5, 17, P.c1); caixa(c, 248, 130, 5, 17, P.c1);
-        caixa(c, 234, 111, 10, 16, P.n0, P.n4); R(c, P.e1, 237, 116, 4, 4); caixa(c, 196, 120, 14, 5, P.c2); caixa(c, 197, 123, 4, 4, P.c1); R(c, P.c3, 210, 121, 6, 3); R(c, P.c4, 216, 120, 2, 5); elipse(c, Math.sin(t * 5) > 0 ? P.e1 : P.e0, 202, 119, 3, 2);
-        const x = entre(-10, 172, q / 2.6); Arte.steve(c, { x, y: 146, dir: 'lado', lado: 1, anda: q < 2.6 }, t);
-        faixa(c, q < 1.5 ? '' : 'Steve', q < 1.5 ? '23:47. Uma oficina que não é dele.' : 'Ciao? Está aqui alguém?');
-      } else if (plano === 1) {                                                             // levanta a pistola
-        fundoPerto(c, t); comContorno(c, 60, 23, 120, 132, d => steveGrande(d, { braco: entre(0, 1, (q - .8) / 1.6), t }));
-        faixa(c, 'Steve', q < 2.4 ? 'Mamma mia, que beleza. Uma pistola de brincar?' : 'Vejamos o que faz este botão...');
-      } else if (plano === 2) {                                                             // carrega sozinha
-        fundoPerto(c, t); const g = entre(.05, 1, q / 2.6), tr = Math.round(Math.sin(t * 55) * g * 2);
-        trama(c, 'rgba(63,224,255,.3)', 0, 14, 320, 136, Math.floor(t * 12)); comContorno(c, 60 + tr, 23, 120, 132, d => steveGrande(d, { braco: 1, carga: g, susto: q > .9, t }));
-        for (let i = 0; i < 8; i++) { const an = i * .8 + t * 6, r = 30 * (1 - (t * 1.6 + i / 8) % 1); R(c, P.e2, 163 + Math.cos(an) * r, 77 + Math.sin(an) * r, 2, 2); }
-        faixa(c, 'Steve', q < 1 ? 'Ah. Está a aquecer.' : 'Não, não, NÃO, desliga, DESLIGA!');
-      } else if (plano === 3) {                                                             // dispara e faz ricochete
-        const f = figura({ braco: 1, carga: 1, susto: true, t }); fundoPerto(c, t);
-        if (q < .5) { comContorno(c, 60, 23, 120, 132, d => d.drawImage(f, 0, 0)); raio(c, 164, 77, entre(164, 273, q / .2), 92, t); elipse(c, P.br, 273, 93, 3 + q * 14); }
-        else {
-          const par = Math.floor((q - .5) * 5) % 2;                                     // menos de 3 clarões por segundo: não acelerar (epilepsia)
-          if (par) { R(c, P.e2, 0, 14, 320, 136); }
-          c.drawImage(silhueta(f, par ? P.k : P.e2), 60, 23); raio(c, 273, 92, 102, 78, t);
-          for (let i = 0; i < 10; i++) { const a = i * .63, r = 20 + (q * 90 + i * 9) % 50; linha(c, par ? P.m1 : P.br, 100 + Math.cos(a) * r, 82 + Math.sin(a) * r, 100 + Math.cos(a) * (r + 9), 82 + Math.sin(a) * (r + 9), 2); }
-          if (par) texto(c, 'ZZAP!', 214, 34, P.m1, 'centro', 4, P.k); else texto(c, 'ZZAP!', 214, 34, P.a1, 'centro', 4, P.k);
-        }
-        faixa(c, '', '');
-      } else if (plano === 4) {                                                             // encolhe e é sugado para o chip
-        fundoPerto(c, t); const k = Math.pow(1 - Math.min(1, q / 2.1), 1.6), d = Math.max(.02, k), f = figura({ braco: 1, susto: true, t }), X = entre(273, 100, k), Y = 94 - Math.sin(k * Math.PI) * 34 - (1 - k) * 1;
-        telemovel(c, 262, 77, 1, Math.floor(t * 10) % 2 === 0);
-        linha(c, P.e0, X, Y, 273, 94, 3); linha(c, P.e2, X, Y, 273, 94);
-        c.save(); c.translate(Math.round(X), Math.round(Y)); c.rotate(Math.round((1 - k) * 12) * Math.PI / 4); const l = Math.round(120 * d), a = Math.round(132 * d); if (l > 1) c.drawImage(f, -Math.round(l * .33), -a >> 1, l, a); c.restore();
-        if (q > 2.1) { const r = (q - 2.1) * 520; elipse(c, P.e2, 273, 94, r); elipse(c, P.br, 273, 94, r * .7); }
-        faixa(c, 'Steve', q < 2.1 ? 'Mammaaaaaa...' : '');
-      } else {                                                                              // viagem pelas escalas
-        tunel(c, t); const i = Math.min(4, Math.floor(q / 1.4)), f = Arte.imagem('steve-baixo-1'), fim = q - 7;
-        c.save(); c.translate(160 + Math.round(Math.sin(t * 2.2) * 16), 82 + Math.round(Math.cos(t * 1.7) * 8)); c.rotate(Math.floor(t * 5) * Math.PI / 2); c.drawImage(f, -6, -10); c.restore();
-        faixa(c, '', ''); texto(c, ESCALAS[i][0], 160, 154, P.e1, 'centro', 2, P.t0); texto(c, 'do tamanho de ' + ESCALAS[i][1], 160, 171, P.p, 'centro');
-        if (fim > 0) for (let y = 0; y < 180; y += 2) R(c, P.br, 0, y, 320, fim > .3 ? 2 : 1);
-      }
-    },
-    get plano() { return plano; }
+    desenhar(c, t) { PLANOS[Math.min(plano, PLANOS.length - 1)][1](c, q, t); },
+    get plano() { return plano; }, duracao: PLANOS.reduce((s, p) => s + p[0], 0)
   };
 })();
-
 
 // CARTÃO — aparece antes e depois da cutscene.
 window.Cartao = (() => {
   const { P, R, texto, roda } = Pixel; let m, visto = false;
   return {
     iniciar() { m = m || Arte.abismo(1); },
-    atualizar() { if (Motor.premiu('Enter', 'Space')) { visto = true; Motor.mudar(Cutscene); } },
+    atualizar() { Cenarios.aquecer(); if (Motor.premiu('Enter', 'Space')) { visto = true; Motor.mudar(Cutscene); } },
     desenhar(c, t) {
       c.drawImage(m.f, 0, 0); Arte.vida(c, m, t);
       roda(c, 30, 150, 44, 16, t * .5); roda(c, 92, 172, 22, 10, -t * .8 + .5); roda(c, 292, 148, 38, 14, -t * .55); roda(c, 236, 174, 20, 8, t);
-      texto(c, 'NANOCHIP', 160, 44, P.c4, 'centro', 5, P.c1); texto(c, visto ? 'continua...' : 'a abertura', 160, 92, P.p, 'centro');
+      texto(c, 'NANOCHIP', 160, 44, P.c4, 'centro', 5, P.c1); texto(c, visto ? 'to be continued...' : 'the opening', 160, 92, P.p, 'centro');
       Arte.steve(c, { x: 160, y: 132 }, t);
       R(c, P.k, 0, 151, 320, 29); R(c, P.c3, 0, 150, 320, 1);
-      if (t % 1 < .65) texto(c, visto ? 'ENTER OU TOCA PARA REVER' : 'ENTER OU TOCA PARA VER', 160, 161, P.a1, 'centro');
+      if (t % 1 < .65) texto(c, visto ? 'ENTER OR TAP TO WATCH AGAIN' : 'ENTER OR TAP TO WATCH', 160, 161, P.a1, 'centro');
     }
   };
 })();
