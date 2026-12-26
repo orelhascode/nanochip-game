@@ -254,13 +254,216 @@ window.Arte = (() => {
   return { P, TEMAS, steve, amigo, sombra, imagem, por, abismo, chao, vida, vapor, cano, canhao, emblema, barra, placa, dialogo, dentro, roda };
 })();
 
+// SOM — sintetizador à maneira da NES: dois canais de pulso, um triângulo, ruído, e um piano elétrico extra (cor de jazz).
+// Web Audio puro, sem ficheiros. As músicas são texto e estão em mais abaixo. Canais: nesdev.org/wiki/APU
+window.Som = (() => {
+  const NOTA = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const midi = n => { const m = /^([A-G])([#b]?)(-?\d)$/.exec(n); if (!m) throw Error('nota ' + n); return NOTA[m[1]] + (m[2] === '#') - (m[2] === 'b') + 12 * (+m[3] + 1); };
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+
+  // ---------- Acordes: 'Dm7', 'Bbmaj7', 'A/C#' ----------
+  const TIPOS = { '': [0, 4, 7], m: [0, 3, 7], maj7: [0, 4, 7, 11], maj9: [0, 4, 7, 11, 2], m7: [0, 3, 7, 10], m9: [0, 3, 7, 10, 2], 7: [0, 4, 7, 10], 9: [0, 4, 7, 10, 2], 6: [0, 4, 7, 9], 69: [0, 4, 7, 9, 2], m6: [0, 3, 7, 9], '7sus': [0, 5, 7, 10], m7b5: [0, 3, 6, 10] };
+  function acorde(s, sobe = 0) {
+    const [cifra, baixo] = s.split('/'), m = /^([A-G][#b]?)(.*)$/.exec(cifra); if (!m || !TIPOS[m[2]]) throw Error('acorde ' + s);
+    const pc = n => ((midi(n + '0') + sobe) % 12 + 12) % 12, r = pc(m[1]); return { r, b: baixo ? pc(baixo) : r, tons: TIPOS[m[2]].map(i => (r + i) % 12), quinta: (r + TIPOS[m[2]][2]) % 12 };
+  }
+  const perto = (pc, min) => min + ((pc - min) % 12 + 12) % 12;                               // a nota `pc` mais grave a partir de `min`
+
+  // ---------- De música escrita para acontecimentos { t, canal, m, dur, vol, tipo } (tempos em semicolcheias) ----------
+  function compila(mu) {
+    const ev = [], N = mu.passos; let t = 0, ultima = null;
+    mu.compassos.forEach((c, i) => {
+      const seg = mu.compassos[i + 1] || mu.compassos[mu.volta || 0], sobe = c.sobe || 0, A = acorde(c.ac, sobe), P = acorde(seg.ac, seg.sobe || 0), g = { ...mu.base, ...c };
+      let x = 0; const mel = [];
+      for (const q of c.mel.split(' ')) { const [n, l] = q.split('/'), dur = +l; if (n !== 'r') mel.push({ x, m: midi(n) + sobe, dur }); x += dur; }
+      if (x !== N) throw Error(`${mu.nome}, compasso ${i + 1}: ${x} em vez de ${N}`);
+      for (const n of mel) {
+        ev.push({ t: t + n.x, canal: 'melodia', m: n.m, dur: n.dur, vol: 1, tipo: g.onda });
+        if (g.segunda === 'eco') ev.push({ t: t + n.x + 3, canal: 'eco', m: n.m, dur: Math.max(1, n.dur - 1), vol: .5, tipo: .125 });
+        if (g.segunda === 'terceira') { let k = n.m - 3; while (!A.tons.includes(k % 12)) k--; ev.push({ t: t + n.x, canal: 'eco', m: k, dur: n.dur, vol: .75, tipo: .25 }); }     // a nota do acorde logo abaixo
+      }
+      const R = perto(A.b, 38), Q = perto(A.quinta, R), prox = perto(P.b, 38);
+      for (const [p, qual, dur] of g.baixo) ev.push({ t: t + p, canal: 'baixo', m: { R, Q, O: R + 12, A: prox - 1 + (prox - 1 < 37 ? 12 : 0), S: perto(A.tons[3] ?? A.r, R) }[qual], dur, vol: 1 });
+      const voz = A.tons.slice(1).map(pc => perto(pc, 54)).sort((a, b) => a - b); for (const [p, dur, v] of g.piano) for (const m of voz) ev.push({ t: t + p, canal: 'piano', m, dur, vol: v });
+      for (const tipo in g.bateria) [...g.bateria[tipo]].forEach((h, p) => { if (h !== '.' && p < N) ev.push({ t: t + p, canal: 'ritmo', tipo, vol: h === 'X' ? 1 : h === 'x' ? .6 : .3, dur: 1 }); });
+      t += N;
+    });
+    return { ev: ev.sort((a, b) => a.t - b.t), total: t, volta: (mu.volta || 0) * N, passo: 60 / mu.bpm / 4, mu };
+  }
+
+  // ---------- Vozes. Formantes (Hz) das vogais, valores típicos de voz masculina ----------
+  const VOGAIS = { a: [730, 1090, 2440], e: [530, 1840, 2480], i: [270, 2290, 3010], o: [570, 840, 2410], u: [300, 870, 2240] };
+  const VOZES = {
+    Stivardo: { f0: 300, varia: .28, dura: .1, passo: 8, boca: 1.3, brilho: 2, notas: [1], vol: 1.3 },                                        // fina e saltitante
+  };
+  const quemE = q => 'Stivardo';
+  // A sílaba que cabe na letra `i` do texto: a vogal vem do texto e a altura sobe nas perguntas e nos gritos.
+  function entoa(v, texto, i) {
+    const vogal = (/[aeiou]/.exec(texto.slice(i).toLowerCase().normalize('NFD')) || ['e'])[0], r = Math.sin(i * 12.9898 + texto.length * 4.1) * 43758.5453, acaso = (r - Math.floor(r)) * 2 - 1, k = i / texto.length;
+    return [vogal, v.f0 * (1 + v.varia * acaso) * (/!/.test(texto) ? 1.15 : 1) * (/\?\s*$/.test(texto) ? .95 + .35 * k * k : 1.05 - .12 * k)];
+  }
+
+  // ---------- Instrumentos. Servem para o contexto normal e para o OfflineAudioContext ----------
+  function banda(ctx, saida) {
+    const onda = (f, n = 48) => { const re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) [re[k], im[k]] = f(k); return ctx.createPeriodicWave(re, im, { disableNormalization: true }); };
+    const pulso = {}; for (const d of [.125, .25, .5]) pulso[d] = onda(k => [2 * Math.sin(Math.PI * k * d) / (Math.PI * k), 0]);
+    const S = 64, deg = Array.from({ length: S }, (_, i) => Math.round((i < S / 2 ? i : S - 1 - i) / (S / 2 - 1) * 15) / 7.5 - 1);    // triângulo em 16 degraus
+    const tri = onda(k => { let a = 0, b = 0; for (let i = 0; i < S; i++) { a += deg[i] * Math.cos(2 * Math.PI * k * i / S); b += deg[i] * Math.sin(2 * Math.PI * k * i / S); } return [a * 2 / S, b * 2 / S]; }, 24);
+    const ruido = curto => { const n = curto ? 93 * 40 : 32767, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0); let r = 1; for (let i = 0; i < n; i++) { const b = (r ^ (r >> (curto ? 6 : 1))) & 1; r = (r >> 1) | (b << 14); d[i] = r & 1 ? 1 : -1; } return buf; };   // LFSR de 15 bits
+    const RU = { longo: ruido(false), curto: ruido(true) };
+    const mesa = ctx.createGain(), alto = ctx.createBiquadFilter(), baixo = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor();
+    alto.type = 'highpass'; alto.frequency.value = 38; baixo.type = 'lowpass'; baixo.frequency.value = 12000; comp.threshold.value = -12; comp.ratio.value = 4; mesa.gain.value = .8;
+    mesa.connect(alto); alto.connect(baixo); baixo.connect(comp); comp.connect(saida);
+    const NIVEL = { melodia: .25, eco: .19, baixo: .25, piano: .12, ritmo: .36, efeitos: .3 }, canais = {};
+    for (const n in NIVEL) { canais[n] = ctx.createGain(); canais[n].gain.value = NIVEL[n]; canais[n].connect(mesa); }
+    const liga = (no, g, canal, t, fim) => { no.connect(g); g.connect(canais[canal]); no.start(t); no.stop(fim); no.onended = () => g.disconnect(); };
+    function golpe(t, vol, buf, freq, dura, canal = 'ritmo') { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = freq / ctx.sampleRate; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dura); liga(s, g, canal, t, t + dura); }
+    function bombo(t, vol, de = 160, ate = 46, dura = .16) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(ate, t + dura * .6); g.gain.setValueAtTime(vol * 1.5, t); g.gain.exponentialRampToValueAtTime(.001, t + dura); liga(o, g, 'ritmo', t, t + dura); }
+    // Som simples para efeitos: desliza de f0 para f1. forma: .125, .25, .5 (pulso) ou 'tri'.
+    function tom(t, dura, f0, f1 = f0, forma = .5, vol = 1) { const o = ctx.createOscillator(), g = ctx.createGain(); o.setPeriodicWave(forma === 'tri' ? tri : pulso[forma]); o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dura); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.setValueAtTime(vol, t + dura * .5); g.gain.linearRampToValueAtTime(0, t + dura); liga(o, g, 'efeitos', t, t + dura); }
+    const chia = (t, dura, freq, vol = 1, curto) => golpe(t, vol, curto ? RU.curto : RU.longo, freq, dura, 'efeitos');
+    // Uma sílaba murmurada: um zumbido (a garganta) passa por três filtros (a boca, na forma da vogal). Não diz palavras.
+    let sala; const eco = () => { if (!sala) { sala = ctx.createDelay(1); const fb = ctx.createGain(), g = ctx.createGain(); sala.delayTime.value = .21; fb.gain.value = .5; g.gain.value = .55; sala.connect(fb); fb.connect(sala); sala.connect(g); g.connect(canais.efeitos); } return sala; };
+    function silaba(t, v, vogal, f0) {
+      const g = ctx.createGain(), soma = ctx.createGain(), fim = t + v.dura; g.connect(canais.efeitos); if (v.eco) g.connect(eco());
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v.vol, t + v.dura * .22); g.gain.setValueAtTime(v.vol, t + v.dura * .55); g.gain.linearRampToValueAtTime(0, fim);
+      VOGAIS[vogal].forEach((f, i) => { const b = ctx.createBiquadFilter(), h = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f * v.boca; b.Q.value = [5, 9, 9][i]; h.gain.value = [1, v.brilho, v.brilho * .4][i]; soma.connect(b); b.connect(h); h.connect(g); });
+      const nos = v.notas.map(k => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * k * .96, t); o.frequency.linearRampToValueAtTime(f0 * k * 1.03, t + v.dura * .4); o.frequency.linearRampToValueAtTime(f0 * k * .94, fim); o.connect(soma); return o; });
+      if (v.rouco) {                                                                           // rouquidão: a voz treme depressa e deixa passar ar
+        const l = ctx.createOscillator(), lg = ctx.createGain(), s = ctx.createBufferSource(), sg = ctx.createGain(); l.type = 'square'; l.frequency.value = f0 / 2; lg.gain.value = v.rouco * .45; l.connect(lg); lg.connect(soma.gain); s.buffer = RU.longo; s.loop = true; s.playbackRate.value = .12; sg.gain.value = v.rouco * .45; s.connect(sg); sg.connect(soma); nos.push(l, s);
+      }
+      nos.forEach(o => { o.start(t); o.stop(fim + .01); }); nos[0].onended = () => { soma.disconnect(); g.disconnect(); };
+    }
+    const RITMO = {
+      bombo, caixa: (t, v) => { golpe(t, v * .7, RU.longo, 16000, .13); bombo(t, v * .3, 240, 150, .07); }, prato: (t, v) => golpe(t, v * .38, RU.longo, 90000, .035), aberto: (t, v) => golpe(t, v * .3, RU.longo, 80000, .18),
+      metal: (t, v) => golpe(t, v * .3, RU.curto, 60000, .05), tique: (t, v) => golpe(t, v * .9, RU.curto, 110000, .024), taque: (t, v) => golpe(t, v * .9, RU.curto, 70000, .028), estouro: (t, v) => golpe(t, v * .8, RU.longo, 26000, .9)
+    };
+    function toca(e, t, dur) {
+      if (e.canal === 'ritmo') return RITMO[e.tipo](t, e.vol);
+      const f = hz(e.m), g = ctx.createGain(), o = ctx.createOscillator(), fim = t + dur;
+      if (e.canal === 'piano') {                                                               // FM simples, com o ataque de sino de um Rhodes
+        const m = ctx.createOscillator(), mg = ctx.createGain(); o.frequency.value = f; m.frequency.value = f; mg.gain.setValueAtTime(f * 1.6, t); mg.gain.exponentialRampToValueAtTime(f * .15, t + .5); m.connect(mg); mg.connect(o.frequency); m.start(t); m.stop(fim + .25);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(e.vol, t + .006); g.gain.exponentialRampToValueAtTime(e.vol * .35, t + Math.max(.05, dur)); g.gain.exponentialRampToValueAtTime(.001, fim + .22); return liga(o, g, 'piano', t, fim + .25);
+      }
+      o.frequency.value = f; o.setPeriodicWave(e.canal === 'baixo' ? tri : pulso[e.tipo]);
+      if (e.canal === 'baixo') { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(e.vol, t + .004); g.gain.setValueAtTime(e.vol, Math.max(t + .005, fim - .02)); g.gain.linearRampToValueAtTime(0, fim); }
+      else {
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(e.vol, t + .004); g.gain.exponentialRampToValueAtTime(e.vol * .55, t + .12); g.gain.setTargetAtTime(e.vol * .4, t + .12, .4); g.gain.setTargetAtTime(0, Math.max(t + .02, fim - .03), .008);
+        if (dur > .32) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.8; lg.gain.setValueAtTime(0, t + .2); lg.gain.linearRampToValueAtTime(14, t + .42); l.connect(lg); lg.connect(o.detune); l.start(t); l.stop(fim + .03); }      // vibrato tardio
+      }
+      liga(o, g, e.canal, t, fim + .03);
+    }
+    return { toca, tom, chia, silaba, canais, NIVEL, mesa };
+  }
+  // Instante de um passo, com um pouco de balanço nas semicolcheias fracas.
+  const quando = (p, x) => (x + (Math.floor(x) % 2 ? p.mu.balanco || 0 : 0)) * p.passo;
+
+  // ---------- Tocar: agenda 150 ms à frente, a cada 25 ms ----------
+  let ctx, geral, b, fx, atual = null, mudo = false, volume = .8;
+  try { mudo = localStorage.getItem('nanochip-mudo') === '1'; } catch { /* sem armazenamento: começa com som */ }
+  function abre() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); geral = ctx.createGain(); geral.gain.value = mudo ? 0 : 1; geral.connect(ctx.destination); b = banda(ctx, geral); fx = banda(ctx, geral); } if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); }
+  const desvanece = q => { q.mesa.gain.cancelScheduledValues(ctx.currentTime); q.mesa.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => q.mesa.disconnect(), 500); };
+  function para() { if (!atual) return; clearInterval(atual.id); desvanece(b); b = banda(ctx, geral); atual = null; }
+  function toca(mu, camadas) {
+    abre(); para(); b.mesa.gain.value = volume;
+    const p = compila(mu), a = atual = { p, zero: ctx.currentTime + .1, i: 0, desvio: 0, fim: false }; if (camadas) camada(camadas);
+    a.id = setInterval(() => {
+      const ate = ctx.currentTime + .15;
+      while (atual === a) {
+        if (a.i >= p.ev.length) { if (mu.volta === undefined) { if (ctx.currentTime > a.zero + quando(p, p.total) + 2) para(); break; } a.desvio += p.total - p.volta; a.i = p.ev.findIndex(e => e.t >= p.volta); }
+        const e = p.ev[a.i], t = a.zero + quando(p, e.t) + a.desvio * p.passo; if (t > ate) break; b.toca(e, Math.max(t, ctx.currentTime), e.dur * p.passo * .94); a.i++;
+      }
+    }, 25);
+  }
+  // Liga e desliga canais sem parar a música: { melodia: true, ritmo: false, ... }
+  function camada(c) { for (const n in c) if (b.canais[n]) b.canais[n].gain.setTargetAtTime(c[n] ? b.NIVEL[n] : 0, ctx.currentTime, .05); }
+  // ---------- No jogo ----------
+  // O browser só deixa haver som depois de uma tecla ou de um toque; até lá, estas funções não fazem nada.
+  const TODAS = { melodia: true, eco: true, piano: true, baixo: true, ritmo: true }; let pedida = null, marca = '';
+  // Pede a música da cena (chama-se a cada instante): só troca se for outra, e só mexe nas camadas se mudarem.
+  function musica(nome, camadas) {
+    if (!ctx || ctx.state !== 'running') return;
+    if (nome !== pedida) { pedida = nome; marca = ''; volume = .5; if (nome) toca(Musicas[nome]); else para(); }
+    if (!nome || !atual) return; const m = JSON.stringify(camadas || 0); if (m !== marca) { marca = m; camada({ ...TODAS, ...camadas }); }
+  }
+  const n = s => hz(midi(s)), escada = (t, notas, passo, dura, forma, vol) => notas.forEach((q, i) => fx.tom(t + i * passo, dura, n(q), n(q), forma, vol));
+  const MOTIVO = ['D5', 'A5', 'G5', 'B5', 'A5'];                                               // o motivo das três músicas também assina as vitórias
+  const EFEITOS = {
+    passo: t => fx.chia(t, .03, 9000, .16),
+    avanca: t => fx.tom(t, .05, 784, 988, .25, .4), escolhe: t => fx.tom(t, .035, 660, 660, .125, .5), confirma: t => escada(t, ['D5', 'A5'], .06, .08, .25, .55), dica: t => escada(t, ['A5', 'E6'], .07, .09, .125, .5),
+    entra: t => { fx.chia(t, .16, 20000, .25); escada(t, ['D4', 'G4', 'A4', 'D5'], .055, .07, .25, .5); }, sai: t => escada(t, ['A4', 'G4', 'D4'], .055, .07, .25, .45), trancada: t => { for (const d of [0, .13]) { fx.tom(t + d, .09, 98, 92, .5, .7); fx.chia(t + d, .05, 14000, .4, true); } },
+    muda: t => fx.tom(t, .05, 440, 587, .125, .55), certo: t => escada(t, ['G5', 'B5', 'A5'], .07, .1, .25, .6), errado: t => { fx.tom(t, .12, 185, 175, .5, .6); fx.tom(t + .13, .22, 156, 131, .5, .6); },
+    vitoria: t => { MOTIVO.forEach((q, i) => { fx.tom(t + i * .1, i === 4 ? .5 : .11, n(q), n(q), .5, .7); fx.tom(t + i * .1, i === 4 ? .5 : .11, n(q) * .5, n(q) * .5, .25, .4); }); ['D4', 'F#4', 'A4', 'D5'].forEach(q => fx.tom(t + .55, .7, n(q), n(q), .125, .4)); },
+    clique: t => fx.chia(t, .04, 30000, .5, true), feixe: t => fx.tom(t, .5, 1174, 1180, .125, .22), cristal: t => escada(t, ['D6', 'A6', 'E6', 'B6'], .09, .3, .125, .28), cafe: t => { fx.chia(t, .35, 12000, .8); fx.tom(t, .12, 700, 180, .5, .4); },
+    alarme: t => { for (let i = 0; i < 4; i++) fx.tom(t + i * .28, .2, i % 2 ? 587 : 784, undefined, .5, .5); }, carga: t => { fx.tom(t, 4.2, 55, 880, .25, .55); fx.tom(t, 4.2, 56, 1320, .125, .3); }, cargaCurta: t => fx.tom(t, .8, 80, 1100, .25, .6),
+    disparo: t => { fx.chia(t, 1.2, 50000, 1); fx.tom(t, .9, 1760, 60, .5, .8); fx.chia(t, .5, 40000, .5, true); }, encolhe: t => { for (let i = 0; i < 9; i++) fx.tom(t + i * .22, .16, 500 * 1.13 ** i, 900 * 1.13 ** i, .25, .4); }, queda: t => fx.tom(t, 2.2, 1400, 220, .125, .35), pousa: t => { fx.tom(t, .12, 160, 60, 'tri', 1); fx.chia(t, .12, 9000, .5); },
+    mensagem: t => escada(t, ['E6', 'B6'], .08, .12, .25, .4), vibra: t => { for (let i = 0; i < 6; i++) fx.tom(t + i * .05, .03, 116, 116, .5, .55); }, teclas: t => { for (let i = 0; i < 12; i++) fx.chia(t + i * .065, .015, 26000, .3, true); }, risco: t => fx.chia(t, .07, 24000, .5), acorda: t => { fx.tom(t, 1.3, 36.7, 73.4, .5, .8); fx.tom(t + .3, 1.2, 55, 110, .25, .5); fx.tom(t + .9, .7, 155.6, 155.6, .125, .4); },
+    empurra: t => fx.tom(t, 4.6, 110, 440, .125, .4), estoura: t => { fx.tom(t, .07, 1200, 200, .5, .7); fx.chia(t + .03, .2, 30000, .7); }
+  };
+  function efeito(nome) { if (!ctx || ctx.state !== 'running' || mudo) return; if (!EFEITOS[nome]) throw Error('efeito ' + nome); EFEITOS[nome](ctx.currentTime + .004); }
+  // Murmúrio de uma letra (diálogos, enquanto o texto aparece) ou de uma legenda inteira (cutscenes).
+  function murmura(quem, texto, antes, agora) { if (!ctx || ctx.state !== 'running' || mudo) return; const v = VOZES[quemE(quem)], i = Math.floor(agora); if (Math.floor(antes / v.passo) === Math.floor(agora / v.passo) && antes > 0) return; fx.silaba(ctx.currentTime + .004, v, ...entoa(v, texto, i)); }
+  function frase(quem, texto, onde = fx, t0) { const v = VOZES[quemE(quem)]; for (let i = 0; i < texto.length; i += v.passo) if (/[a-z]/i.test(texto.slice(i, i + v.passo))) onde.silaba((t0 ?? ctx.currentTime + .02) + i / 62, v, ...entoa(v, texto, i)); }
+  let legenda = '';
+  // A cutscene chama isto a cada imagem com a legenda do momento; só fala o que for novo.
+  function diz(quem, texto) { if (texto === legenda) return; const novo = legenda && texto.startsWith(legenda) ? texto.slice(legenda.length) : texto; legenda = texto; if (quem && novo.trim() && ctx && ctx.state === 'running' && !mudo) frase(quem, novo); }
+  async function rendeVoz(quem, texto) { const o = new OfflineAudioContext(1, 44100 * 4, 44100); frase(quem, texto, banda(o, o.destination), .05); return o.startRendering(); }
+  function corta() { if (ctx) { desvanece(fx); fx = banda(ctx, geral); } }                       // cala os efeitos compridos
+  function alterna() { mudo = !mudo; if (ctx) geral.gain.setTargetAtTime(mudo ? 0 : 1, ctx.currentTime, .02); try { localStorage.setItem('nanochip-mudo', mudo ? '1' : '0'); } catch { /* fica só para esta vez */ } return mudo; }
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+  // Desenha um efeito em memória, para o medir.
+  async function rendeEfeito(nome) { const o = new OfflineAudioContext(1, 44100 * 5, 44100), velho = fx; fx = banda(o, o.destination); EFEITOS[nome](.01); fx = velho; return o.startRendering(); }
+  function posicao() { if (!atual) return null; const { p } = atual; let x = (ctx.currentTime - atual.zero) / p.passo; if (atual.p.mu.volta !== undefined && x > p.total) x = p.volta + (x - p.total) % (p.total - p.volta); return Math.max(0, x); }
+  // Desenha a música num ficheiro de áudio em memória, para a medir sem a ouvir.
+  async function rende(mu, seg, so) { const p = compila(mu), T = Math.min(seg || 1e9, p.total * p.passo + 1.5), o = new OfflineAudioContext(1, Math.ceil(T * 44100), 44100), q = banda(o, o.destination); if (so) for (const n in q.canais) if (n !== so) q.canais[n].gain.value = 0; for (const e of p.ev) { const t = quando(p, e.t); if (t < T) q.toca(e, t + .02, e.dur * p.passo * .94); } return o.startRendering(); }
+  return { toca, para, camada, posicao, compila, acorde, rende, abre, musica, efeito, murmura, frase, diz, rendeVoz, corta, alterna, rendeEfeito, nomes: Object.keys(EFEITOS), get mudo() { return mudo; }, get estado() { return { ctx: ctx?.state, pedida, marca }; }, get aTocar() { return atual?.p.mu || null; } };
+})();
+
+// MÚSICAS — originais, escritas para este jogo. Espírito: consolas dos anos 80 com samba e jazz elétrico dos anos 70. Nenhuma melodia é citada.
+// Fio condutor: o motivo ré-lá-sol-si-lá.
+// Cada compasso: { ac: acorde, mel: 'nota/duração ...' em semicolcheias }. `volta` é o compasso onde o ciclo recomeça; sem ele, acaba.
+window.Musicas = (() => {
+  const c = (ac, mel, mais) => ({ ac, mel, ...mais });
+
+  // 1. PENSAR — ré dórico, compasso de 7 (4 + 3): nunca assenta bem, como uma pergunta. Relógio, baixo com buracos, eco.
+  const M1 = 'D4/3 A4/3 G4/2 B4/4 A4/6 r/10', M2 = 'r/4 F4/2 G4/2 A4/4 G4/2 D4/6 r/8';
+  const pensar = {
+    nome: 'Thinking', bpm: 100, passos: 28, volta: 0,
+    base: { onda: .25, segunda: 'eco', baixo: [[0, 'R', 3], [6, 'Q', 2], [10, 'O', 2], [16, 'R', 2], [20, 'Q', 2], [26, 'A', 2]], piano: [[0, 10, .8], [19, 6, .5]], bateria: { tique: 'x.......x.......x.......x...', taque: '....x.......x.......x.......' } },
+    compassos: [
+      c('Dm7', M1), c('G9', M2), c('Dm7', 'D4/3 A4/3 G4/2 B4/4 C5/2 A4/6 r/8'), c('G9', 'r/4 B4/2 A4/2 F4/4 D4/8 r/8'),
+      c('Fmaj7', 'C5/3 A4/3 G4/2 E4/4 F4/8 r/8'), c('Em7', 'r/4 B4/2 G4/2 E4/4 D4/8 r/8'), c('Bbmaj7', 'D5/3 C5/3 A4/2 F4/4 D4/8 r/8'), c('A7sus', 'E4/3 G4/3 A4/2 D5/4 E5/6 r/10'),
+      c('Dm9', 'r/2 A4/2 C5/2 D5/2 E5/6 D5/2 C5/4 r/8'), c('G/B', 'B4/3 D5/3 G4/2 A4/4 B4/8 r/8'), c('Gm7/Bb', 'Bb4/3 D5/3 C5/2 Bb4/4 G4/8 r/8'), c('A7', 'A4/3 G4/3 E4/2 C#4/4 E4/4 r/2 G#4/1 A4/1 r/8'),       // o soluço: uma nota errada que se corrige logo
+      c('Dm7', M1), c('G9', M2), c('Bbmaj7', 'D4/3 A4/3 G4/2 C5/4 A4/8 r/8'), c('Dm9', 'F4/4 E4/2 D4/10 r/12')
+    ]
+  };
+
+  // 2. GRANDIOSO — samba-funk em ré dórico, com a subida bVI–bVII–I; no fim sobe um tom.
+  const A1 = 'D5/3 A5/3 G5/2 B5/3 A5/5', A2 = 'r/2 F5/2 G5/2 A5/2 G5/3 D5/5', A3 = 'D5/3 A5/3 G5/2 B5/3 C6/5', A4 = 'r/2 B5/2 A5/2 G5/2 F5/3 D5/5', A5 = 'F5/3 D5/3 F5/2 A5/8', A6 = 'G5/3 E5/3 G5/2 Bb5/4 A5/2 G5/2';
+  const cheio = { bombo: 'X..x..x.X..x..x.', caixa: '....X..o.o..X..o', prato: 'x.ox.ox.x.ox.ox.', metal: 'x.x.xx.x.x.xx.x.' }, quebra = { bombo: 'X..X..X.X.......', caixa: '........x.xxXxXX', estouro: 'x...............' };
+  const terca = { segunda: 'terceira' }, alto = { segunda: 'terceira', sobe: 2 };
+  const grandioso = {
+    nome: 'The Machine Awakes', bpm: 138, passos: 16, volta: 4, balanco: .08,
+    base: { onda: .5, segunda: 'eco', baixo: [[0, 'R', 3], [3, 'Q', 1], [4, 'Q', 3], [7, 'O', 1], [8, 'R', 3], [11, 'Q', 1], [12, 'S', 2], [14, 'A', 2]], piano: [[2, 1, .8], [5, 2, .9], [10, 1, .8], [13, 2, .9]], bateria: cheio },
+    compassos: [
+      c('Bbmaj7', 'D5/6 F5/2 D5/8', { bateria: { bombo: 'X.....X.........', estouro: 'x...............' }, ...terca }), c('C', 'E5/6 G5/2 E5/8', { bateria: { bombo: 'X.....X.........' }, ...terca }), c('Dm7', 'D5/3 A5/3 G5/2 B5/8', { bateria: { bombo: 'X..X..X.X.......', prato: 'x.x.x.x.x.x.x.x.' } }), c('Dm7', 'A5/12 r/4', { bateria: quebra }),
+      c('Dm7', A1), c('G9', A2), c('Dm7', A3), c('G9', A4), c('Bbmaj7', A5), c('C7', A6), c('Dm7', 'A5/6 r/2 F5/2 G5/2 A5/2 C6/2'), c('Dm7', 'D6/10 r/6', { bateria: quebra }),
+      c('Dm7', A1, terca), c('G9', A2, terca), c('Dm7', A3, terca), c('G9', A4, terca), c('Bbmaj7', 'F5/3 D5/3 F5/2 D6/8', terca), c('C', 'E5/3 G5/3 C6/2 E6/8', terca), c('D', 'D6/3 A5/3 F#5/2 D6/8', terca), c('D', 'r/8 A4/2 Bb4/2 C5/2 D5/2', { bateria: quebra }),
+      c('Gm7', 'F5/6 D5/2 Bb4/2 D5/2 F5/4'), c('C7', 'E5/6 G5/2 Bb5/2 A5/2 G5/4'), c('Fmaj7', 'A5/6 E5/2 C5/2 E5/2 A5/4'), c('Bbmaj7', 'A5/3 F5/3 D5/2 F5/8'), c('Em7b5', 'G5/6 E5/2 D5/2 E5/2 G5/4'), c('A7', 'C#5/3 E5/3 G5/2 A5/8'), c('Dm7', 'D5/2 r/1 D5/1 A5/2 r/2 C6/2 A5/2 F5/4'), c('B7', 'F#5/2 A5/2 F#5/2 D#5/2 B4/4 r/4', { bateria: quebra }),
+      c('Dm7', A1, alto), c('G9', A2, alto), c('Dm7', A3, alto), c('G9', A4, alto), c('Bbmaj7', A5, alto), c('C7', A6, alto), c('Bbmaj7', 'D6/3 A5/3 F5/2 D5/8', terca), c('A7', 'E5/2 G5/2 A5/2 C#6/2 E6/4 r/4', { bateria: quebra })
+    ]
+  };
+
+  return { pensar, grandioso };
+})();
+
 // MOTOR — entrada, cenas, diálogo e ciclo do jogo. Sem física e sem arte de níveis.
 // Um nível regista-se com Motor.nivel({ id, nome, semana, iniciar, atualizar, desenhar, dica }).
 window.Motor = (() => {
   const L = 320, A = 180;                       // ecrã de pixels verdadeiros; o CSS amplia sem esbater
   const tela = document.getElementById('jogo'), ctx = tela.getContext('2d');
   const baixo = new Set(), novas = new Set(), niveis = [];
-  let cena = null, falas = [], tempo = 0, aoFechar = null, letras = 0, cortina = 0;
+  let cena = null, falas = [], tempo = 0, aoFechar = null, letras = 0, cortina = 0, escolha = 0;
 
   tela.width = L; tela.height = A; ctx.imageSmoothingEnabled = false;
   function ajustar() {                                       // ampliação inteira, para os pixels ficarem todos iguais
@@ -271,9 +474,17 @@ window.Motor = (() => {
   addEventListener('resize', ajustar); ajustar();
 
   const USADAS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter'];
+  // Som: opcional, para as páginas que não o carregam. Cada cena diz a sua `musica` (e `camadas`); um nível sem isso toca 'pensar'.
+  const som = n => window.Som?.efeito(n);
+  // Marcas de som de um filme: [[instante, efeito], ...]; toca as que caem entre q0 e q1.
+  const marcas = (lista, q0, q1) => lista?.forEach(([q, n]) => { if (q >= q0 && q < q1) som(n); });
+  let aviso = 0;
+  addEventListener('pointerdown', () => window.Som?.abre());
   addEventListener('keydown', ev => {
+    window.Som?.abre();
+    if (ev.code === 'KeyM' && !ev.repeat && window.Som) { Som.alterna(); aviso = 1.4; }
     if (USADAS.includes(ev.code)) ev.preventDefault();
-    if (!ev.repeat) novas.add(ev.code);
+    if (!ev.repeat) novas.add(ev.code.replace(/^Numpad(?=\d$)/, 'Digit'));                  // o teclado numérico também conta
     baixo.add(ev.code);
   });
   addEventListener('keyup', ev => baixo.delete(ev.code));
@@ -284,14 +495,16 @@ window.Motor = (() => {
   const agir = () => premiu('KeyE', 'Space');
 
   // Mostra falas [{ quem, texto }]; o jogo pára enquanto houver diálogo. `depois` corre no fim.
-  function falar(lista, depois) { falas = lista.slice(); letras = 0; aoFechar = depois || null; }
+  // Uma fala com `opcoes: [{ texto, fazer }]` deixa escolher (setas ou A/D, Enter); tem de ser a última. `etiqueta` aparece ao canto.
+  function falar(lista, depois) { falas = lista.slice(); letras = 0; escolha = 0; aoFechar = depois || null; }
 
   // Move um corpo { x, y, v } com as teclas; `bate(x, y)` devolve true onde não se pode andar.
   function mover(p, dt, bate) {
     let dx = segura('KeyD', 'ArrowRight') - segura('KeyA', 'ArrowLeft');
     let dy = segura('KeyS', 'ArrowDown') - segura('KeyW', 'ArrowUp');
     p.anda = !!(dx || dy);
-    if (!p.anda) return;
+    if (!p.anda) return void (p.chao = 0);
+    if ((p.chao = (p.chao || 0) - dt) <= 0) { p.chao = .24; som('passo'); }
     const n = Math.hypot(dx, dy), nx = p.x + dx / n * p.v * dt, ny = p.y + dy / n * p.v * dt;
     if (dx) p.lado = dx;
     p.dir = dx ? 'lado' : dy < 0 ? 'cima' : 'baixo';
@@ -303,26 +516,35 @@ window.Motor = (() => {
   function nivel(n) { niveis.push(n); }
   // Um nível ganho chama isto: fica marcado no lobby e volta-se para lá.
   const feitos = new Set();
-  function concluir(id) { feitos.add(id); mudar(Cartao); }
+  // aoConcluir[id]() pode devolver uma cena (uma cutscene) para mostrar antes do lobby, só da primeira vez.
+  const aoConcluir = {};
+  function concluir(id) { const novo = !feitos.has(id); feitos.add(id); som('vitoria'); mudar(novo && aoConcluir[id] ? aoConcluir[id]() : Cartao); }
 
   function passo(dt) {
+    window.Som?.musica(cena.musica !== undefined ? cena.musica : cena.id ? 'pensar' : null, cena.camadas); aviso = Math.max(0, aviso - dt);
     tempo += dt; cortina = Math.max(0, cortina - dt * 2.5);
     if (falas.length) {
-      letras += dt * 70;
+      const antes = letras; letras += dt * 70;
+      if (letras < falas[0].texto.length) window.Som?.murmura(falas[0].quem, falas[0].texto, antes, letras);
+      const op = letras >= falas[0].texto.length && falas[0].opcoes;
+      if (op && premiu('KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight')) som('escolhe');
+      if (op) escolha = (escolha + op.length + premiu('KeyD', 'ArrowRight') - premiu('KeyA', 'ArrowLeft')) % op.length;
       if (premiu('Enter', 'Space', 'KeyE')) {
         if (letras < falas[0].texto.length) letras = 1e4;    // primeira tecla acaba de escrever, a segunda avança
-        else { falas.shift(); letras = 0; }
+        else if (op) { som('confirma'); const { fazer } = op[escolha]; falas = []; aoFechar = null; if (fazer) fazer(); }
+        else { som('avanca'); falas.shift(); letras = 0; }
         if (!falas.length && aoFechar) { const f = aoFechar; aoFechar = null; f(); }
       }
     } else {
-      if (premiu('KeyH') && cena.dica) falar([{ quem: 'Friend', texto: cena.dica() }]);
+      if (premiu('KeyH') && cena.dica) som('dica'), falar([{ quem: '', texto: cena.dica() }]);
       cena.atualizar(dt);
     }
     novas.clear();
   }
   function pintar() {
     cena.desenhar(ctx, tempo);
-    if (falas.length) Arte.dialogo(ctx, falas[0], Math.floor(letras), cena.falaEmCima);
+    if (falas.length) Arte.dialogo(ctx, falas[0], Math.floor(letras), cena.falaEmCima, escolha);
+    if (aviso > 0) Arte.placa(ctx, Som.mudo ? 'Sound off (M)' : 'Sound on (M)', 160, 90, Pixel.P.a1);
     if (cortina > 0) {                                       // abre em quadrados, do centro para fora
       ctx.fillStyle = Pixel.P.k;
       for (let y = 0; y < A; y += 10) for (let x = 0; x < L; x += 10) if (Math.hypot(x - 155, (y - 85) * 1.5) / 210 > 1 - cortina) ctx.fillRect(x, y, 10, 10);
@@ -332,7 +554,7 @@ window.Motor = (() => {
   function ciclo(t) { const dt = Math.min((t - antes) / 1000, 1 / 20); antes = t; passo(dt); pintar(); requestAnimationFrame(ciclo); }
   function comecar(primeira) { mudar(primeira); requestAnimationFrame(t => { antes = t; ciclo(t); }); }
 
-  return { L, A, ctx, niveis, nivel, feitos, concluir, mudar, falar, mover, premiu, segura, agir, comecar, passo, pintar,
+  return { L, A, ctx, niveis, nivel, feitos, concluir, aoConcluir, mudar, falar, som, marcas, mover, premiu, segura, agir, comecar, passo, pintar,
            get cena() { return cena; }, get aFalar() { return falas.length > 0; } };
 })();
 
@@ -563,7 +785,7 @@ window.Cutscene = (() => {
 
   const figura = o => { const [f, c] = tela(120, 132); grande(c, o); return f; };
   const retrato = (c, x, y, o) => comContorno(c, x, y, 120, 132, d => grande(d, o));
-  function faixa(c, quem, t) {                                                              // barras de cinema e legenda
+  function faixa(c, quem, t) { window.Som?.diz(quem, t || '');                                                              // barras de cinema e legenda
     R(c, P.k, 0, 0, 320, 14); R(c, P.k, 0, 150, 320, 30); R(c, P.c2, 0, 13, 320, 1); R(c, P.c2, 0, 150, 320, 1); texto(c, 'Esc skip', 314, 3, P.n4, 'dir');
     if (t) { const ls = partir(t, 306); ls.forEach((l, i) => texto(c, l, 160, (ls.length > 1 ? 156 : 161) + i * 11, quem ? P.Y : P.p, 'centro')); }
   }
@@ -677,10 +899,15 @@ window.Cutscene = (() => {
     }]
   ];
 
+  // Efeitos: plano → [instante, efeito]. A música muda quando o laser carrega e acalma na aterragem.
+  const SONS = { 2: [[.8, 'clique']], 4: [[1.6, 'clique'], [2.6, 'feixe'], [4.8, 'feixe']], 5: [[1.5, 'cafe'], [2.1, 'alarme'], [3.2, 'alarme']], 6: [[.05, 'carga']], 7: [[.05, 'disparo']], 8: [[.1, 'encolhe']], 9: [[.05, 'queda']], 10: [[.05, 'queda']], 11: [[.05, 'queda']], 12: [[.5, 'pousa']] };
   return {
+    get musica() { return plano > 5 && plano < 12 ? 'grandioso' : 'pensar'; },
+    get camadas() { return plano < 3 ? { eco: false, ritmo: false } : undefined; },
     iniciar() { plano = 0; q = 0; },
     atualizar(dt) {
-      if (Motor.premiu('Escape')) return Motor.mudar(Cartao);
+      if (Motor.premiu('Escape')) { window.Som?.corta(); return Motor.mudar(Cartao); }
+      Motor.marcas(SONS[plano], q, q + dt); if (Motor.premiu('Enter', 'Space')) window.Som?.corta();
       q += dt; if (q >= PLANOS[plano][0] || Motor.premiu('Enter', 'Space')) { q = 0; if (++plano >= PLANOS.length) Motor.mudar(Cartao); }
     },
     desenhar(c, t) { PLANOS[Math.min(plano, PLANOS.length - 1)][1](c, q, t); },
@@ -698,7 +925,7 @@ window.Cartao = (() => {
       c.drawImage(m.f, 0, 0); Arte.vida(c, m, t);
       roda(c, 30, 150, 44, 16, t * .5); roda(c, 92, 172, 22, 10, -t * .8 + .5); roda(c, 292, 148, 38, 14, -t * .55); roda(c, 236, 174, 20, 8, t);
       texto(c, 'NANOCHIP', 160, 44, P.c4, 'centro', 5, P.c1); texto(c, visto ? 'to be continued...' : 'the opening', 160, 92, P.p, 'centro');
-      Arte.steve(c, { x: 160, y: 132 }, t);
+      Arte.steve(c, { x: 160, y: 132 }, t); texto(c, 'M  sound on/off', 314, 5, P.n5, 'dir');
       R(c, P.k, 0, 151, 320, 29); R(c, P.c3, 0, 150, 320, 1);
       if (t % 1 < .65) texto(c, visto ? 'ENTER OR TAP TO WATCH AGAIN' : 'ENTER OR TAP TO WATCH', 160, 161, P.a1, 'centro');
     }
@@ -706,6 +933,7 @@ window.Cartao = (() => {
 })();
 // No telemóvel, um toque vale por Enter.
 addEventListener('pointerdown', () => { for (const t of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(t, { code: 'Enter' })); });
+for (const e of ['touchend', 'click']) addEventListener(e, () => Som.abre());                // alguns telemóveis só ligam o som aqui
 Motor.comecar(Cartao);
 </script>
 </body>
