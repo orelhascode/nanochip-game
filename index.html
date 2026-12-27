@@ -296,7 +296,7 @@ window.Som = (() => {
   // f0: altura (Hz). salto: até onde a melodia da fala sobe e desce (semitons). palavra: segundos por palavra média. boca: tamanho da boca (mais de 1 é mais pequena).
   // As pessoas (`humana`) grunhem com a garganta de `murmurio`: ar (sopro), nariz (quanto soa pelo nariz), macia (0 a 1, corta o zumbido).
   const VOZES = {
-    Stivardo: { humana: true, f0: 218, salto: 3.2, palavra: .2, boca: 1.14, ar: .05, nariz: .55, macia: .5, vol: 1.25 }
+    Stivardo: { calada: true, humana: true, f0: 218, salto: 3.2, palavra: .2, boca: 1.14, ar: .05, nariz: .55, macia: .5, vol: 1.25 }
   };
   const quemE = q => 'Stivardo';
   // Parte o texto em sílabas e dá-lhes tempo: o total cresce com o número de palavras (e um pouco com o tamanho delas), mais as pausas da pontuação.
@@ -357,7 +357,7 @@ window.Som = (() => {
     const ganho = Math.min(.24 / Math.sqrt(s / Math.max(1, c)), .95 / (pico || 1)); for (let i = 0; i < N; i++) out[i] *= ganho;                 // todas as falas com o mesmo volume
     return out;
   }
-  const duraDe = (v, texto) => silabas(v, texto).dura, duraFala = (quem, texto) => duraDe(VOZES[quemE(quem)], texto);
+  const duraDe = (v, texto) => silabas(v, texto).dura, duraFala = (quem, texto) => VOZES[quemE(quem)].calada ? 0 : duraDe(VOZES[quemE(quem)], texto);   // `calada`: sem voz por agora
 
   // ---------- Instrumentos. Servem para o contexto normal e para o OfflineAudioContext ----------
   function banda(ctx, saida) {
@@ -458,7 +458,7 @@ window.Som = (() => {
   // Uma personagem murmura o texto inteiro. Cala quem estivesse a falar; com `segue`, espera que acabe.
   function fala(quem, texto, segue) {
     if (!ctx || ctx.state !== 'running' || mudo) return; let t = ctx.currentTime + .02;
-    if (segue && voz) t = Math.max(t, voz.fim + .12); else cala(); voz = fx.fala(t, VOZES[quemE(quem)], texto);
+    if (segue && voz) t = Math.max(t, voz.fim + .12); else cala(); if (VOZES[quemE(quem)].calada) return; voz = fx.fala(t, VOZES[quemE(quem)], texto);
   }
   let legenda = ''; function cala() { if (voz && ctx.currentTime < voz.fim + .2) voz.cala(ctx.currentTime); voz = null; legenda = ''; }
   // A cutscene chama isto a cada imagem com a legenda do momento; só fala o que for novo.
