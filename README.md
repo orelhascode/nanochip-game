@@ -1,3 +1,8 @@
-# Nanochip: the opening
+# Nanochip
 
-Opening cutscene of a pixel-art web game. Open `index.html` in a browser; nothing to install.
+Pixel-art web game set inside a chip. Work in progress.
+
+- Full game (keyboard needed): https://orelhascode.github.io/nanochip-cutscene/jogo/
+- Opening only (works on phones): https://orelhascode.github.io/nanochip-cutscene/
+
+Open `jogo/index.html` in a browser; nothing to install. The clarinet and cello notes come from VSCO 2 Community Edition (CC0): https://github.com/sgossner/VSCO-2-CE
