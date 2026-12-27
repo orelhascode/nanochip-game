@@ -202,11 +202,13 @@ window.Tristan = (() => {
   }
   const historia = { lembra: false, sabeTudo: false, jukebox: false };                                       // o que o Tristan já recordou; o lobby lê isto
   const vezes = (a, passo, k, e) => Array.from({ length: k }, (_, i) => [a + i * passo, e]);
+  let visita = false;                                                                                        // aberta no título, só para ver: no fim volta-se lá e a história do jogo não avança
+  const acaba = segue => () => { if (visita) { visita = false; return Motor.mudar(Titulo); } segue(); };
   const memoria = filme(MEMORIA, { 0: [[.7, 'feixe'], [1.2, 'cristal']], 1: [[.1, 'teclas'], [1.4, 'teclas'], [3.6, 'mensagem']], 2: [[1.3, 'cristal']], 3: [[.7, 'mensagem'], [1.7, 'mensagem']], 4: [[.3, 'cargaCurta'], [1.1, 'disparo']], 5: vezes(.3, .9, 4, 'vibra'), 6: vezes(.3, .2, 10, 'risco') },
-    ['pensar', 'jukebox', 'jukebox', 'jukebox', null, null, 'pensar'], () => { historia.lembra = true; Motor.mudar(Atrio); });
-  const autor = filme(AUTOR, { 0: [[.6, 'acorda']], 1: [[.2, 'teclas']], 2: vezes(.1, 1.1, 4, 'vibra') }, [null, 'pensar', 'pensar', 'grandioso'], () => { historia.lembra = historia.sabeTudo = true; Motor.mudar(Motor.niveis.find(n => n.id === 3)); });
+    ['pensar', 'jukebox', 'jukebox', 'jukebox', null, null, 'pensar'], acaba(() => { historia.lembra = true; Motor.mudar(Atrio); }));
+  const autor = filme(AUTOR, { 0: [[.6, 'acorda']], 1: [[.2, 'teclas']], 2: vezes(.1, 1.1, 4, 'vibra') }, [null, 'pensar', 'pensar', 'grandioso'], acaba(() => { historia.lembra = historia.sabeTudo = true; Motor.mudar(Motor.niveis.find(n => n.id === 3)); }));
   // Teclas 4 a 7, no título e no lobby: ver as cutscenes, a casa e o final sem jogar até lá.
-  function atalho() { const f = Motor.premiu('Digit4') ? memoria : Motor.premiu('Digit5') ? autor : Motor.premiu('Digit6') ? Casa : Motor.premiu('Digit7') ? Final.filme : null; if (f) Motor.mudar(f); return !!f; }
+  function atalho() { const f = Motor.premiu('Digit4') ? memoria : Motor.premiu('Digit5') ? autor : Motor.premiu('Digit6') ? Casa : Motor.premiu('Digit7') ? Final.filme : null; if (f) { visita = Motor.cena === Titulo && (f === memoria || f === autor); Motor.mudar(f); } return !!f; }
   Motor.aoConcluir[2] = novo => novo && memoria;                                                       // a primeira vez que se ganha o nível 2
   return { MEMORIA, AUTOR, pecas: { tristan, figura, olho, balao, monitor, entre, filme }, memoria, autor, atalho, historia, cristal };
 })();

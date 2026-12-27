@@ -11,8 +11,8 @@
     .toque .cruz{left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 12px);width:144px;height:144px}
     .toque .dir{right:calc(env(safe-area-inset-right) + 12px)}.toque .E{bottom:calc(env(safe-area-inset-bottom) + 22px);width:72px;height:72px}.toque .Q{bottom:calc(env(safe-area-inset-bottom) + 104px);width:56px;height:56px}
     .toque .cima{top:calc(env(safe-area-inset-top) + 6px);width:56px;height:44px}.toque .H{top:calc(env(safe-area-inset-top) + 54px)}.toque .M{top:calc(env(safe-area-inset-top) + 102px)}
-    .toque .numeros{position:absolute;left:calc(env(safe-area-inset-left) + 10px);top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:4px}.toque .numeros button{position:static;width:44px;height:44px}
-    @media (orientation:portrait){.com-toque body{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 60px);box-sizing:border-box}.toque .cruz{bottom:calc(env(safe-area-inset-bottom) + 60px)}.toque .E{bottom:calc(env(safe-area-inset-bottom) + 76px)}.toque .Q{bottom:calc(env(safe-area-inset-bottom) + 162px)}.toque .numeros{left:0;right:0;top:auto;flex-direction:row;bottom:calc(env(safe-area-inset-bottom) + 60px)}.toque .H,.toque .M{top:calc(env(safe-area-inset-top) + 6px)}.toque .H{right:calc(env(safe-area-inset-right) + 132px)}.toque .M{right:calc(env(safe-area-inset-right) + 72px)}}`;
+    .toque .menu{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column;gap:4px}.toque .menu button{position:static;width:132px;height:44px;opacity:.95}.toque .niveis{left:calc(env(safe-area-inset-left) + 8px)}.toque .historia{right:calc(env(safe-area-inset-right) + 8px)}.toque.no-titulo .M{top:calc(env(safe-area-inset-top) + 6px)}
+    @media (orientation:portrait){.com-toque body{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 60px);box-sizing:border-box}.toque .cruz{bottom:calc(env(safe-area-inset-bottom) + 60px)}.toque .E{bottom:calc(env(safe-area-inset-bottom) + 76px)}.toque .Q{bottom:calc(env(safe-area-inset-bottom) + 162px)}.toque .menu{bottom:calc(env(safe-area-inset-bottom) + 90px);gap:10px}.toque .menu button{width:150px;height:50px}.toque .H,.toque .M{top:calc(env(safe-area-inset-top) + 6px)}.toque .H{right:calc(env(safe-area-inset-right) + 132px)}.toque .M{right:calc(env(safe-area-inset-right) + 72px)}}`;
   document.head.append(estilo);
   const base = document.createElement('div'); base.className = 'toque'; document.body.append(base);
 
@@ -28,8 +28,8 @@
     onde.append(b); return b;
   }
   const E = botao('dir E', 'E', 'KeyE', 24, 24, 'Use'), Q = botao('dir Q', 'Q', 'KeyQ', 20, 20, 'Switch'), H = botao('dir cima H', 'H', 'KeyH', 24, 19, 'Hint'), M = botao('dir cima M', 'M', 'KeyM', 24, 19, 'Sound on or off'), X = botao('dir cima', 'Esc', 'Escape', 24, 19, 'Leave or skip');
-  const numeros = document.createElement('div'); numeros.className = 'numeros'; base.append(numeros);
-  ['Level 1', 'Level 2', 'Level 3', 'The memory', 'The author', 'The house', 'The ending'].forEach((nome, i) => botao('', String(i + 1), 'Digit' + (i + 1), 18, 18, nome, numeros));
+  // Título: níveis à esquerda, cenas da história à direita, cada um com o seu nome.
+  const menu = [['LEVEL 1', 'LEVEL 2', 'LEVEL 3'], ['MEMORY', 'AUTHOR', 'HOUSE', 'ENDING']].map((nomes, lado) => { const d = document.createElement('div'); d.className = 'menu ' + (lado ? 'historia' : 'niveis'); base.append(d); nomes.forEach((nome, i) => botao('', nome, 'Digit' + (i + 1 + lado * 3), 60, 20, nome.toLowerCase(), d)); return d; });
 
   // A cruz: o dedo pode deslizar de uma direção para outra, e nos cantos anda-se na diagonal.
   const cruz = document.createElement('div'); cruz.className = 'cruz'; cruz.setAttribute('aria-label', 'Move'); base.append(cruz);
@@ -59,7 +59,7 @@
   const mostra = (el, sim) => { if (el.hidden === sim) el.hidden = !sim; };
   function arruma() {                                                                          // só os botões que servem na cena
     const titulo = Motor.cena === window.Titulo, anda = !titulo && !filme(), f = Motor.fala;
-    mostra(numeros, titulo); mostra(cruz, anda); mostra(E, anda); mostra(Q, anda && (Motor.cena === window.Casa || !!Motor.cena?.id)); mostra(H, anda && !!Motor.cena?.dica && !f); mostra(X, !titulo && !f);
+    menu.forEach(d => mostra(d, titulo)); base.classList.toggle('no-titulo', titulo); mostra(cruz, anda); mostra(E, anda); mostra(Q, anda && (Motor.cena === window.Casa || !!Motor.cena?.id)); mostra(H, anda && !!Motor.cena?.dica && !f); mostra(X, !titulo && !f);
     if (cruz.hidden && ativas.size) rumo([]);
     if (Motor.toque) requestAnimationFrame(arruma);
   }
