@@ -255,7 +255,7 @@ window.Arte = (() => {
 })();
 
 // SOM — sintetizador à maneira da NES: dois canais de pulso, um triângulo, ruído, e um piano elétrico extra (cor de jazz).
-// Web Audio puro, sem ficheiros. As músicas são texto e estão em mais abaixo. Canais: nesdev.org/wiki/APU
+// Web Audio puro, sem ficheiros. As músicas são texto e estão mais abaixo. Canais: nesdev.org/wiki/APU
 window.Som = (() => {
   const NOTA = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const midi = n => { const m = /^([A-G])([#b]?)(-?\d)$/.exec(n); if (!m) throw Error('nota ' + n); return NOTA[m[1]] + (m[2] === '#') - (m[2] === 'b') + 12 * (+m[3] + 1); };
@@ -291,17 +291,73 @@ window.Som = (() => {
     return { ev: ev.sort((a, b) => a.t - b.t), total: t, volta: (mu.volta || 0) * N, passo: 60 / mu.bpm / 4, mu };
   }
 
-  // ---------- Vozes. Formantes (Hz) das vogais, valores típicos de voz masculina ----------
-  const VOGAIS = { a: [730, 1090, 2440], e: [530, 1840, 2480], i: [270, 2290, 3010], o: [570, 840, 2410], u: [300, 870, 2240] };
+  // ---------- Vozes. Murmuram à medida do texto, mas não dizem palavras. ----------
+  const VOGAIS = { a: [730, 1090, 2440], e: [530, 1840, 2480], i: [300, 2200, 2950], o: [570, 880, 2410], u: [320, 900, 2240] };   // formantes (Hz) de voz masculina
+  // f0: altura (Hz). salto: até onde a melodia da fala sobe e desce (semitons). palavra: segundos por palavra média. boca: tamanho da boca (mais de 1 é mais pequena).
+  // As pessoas (`humana`) grunhem com a garganta de `murmurio`: ar (sopro), nariz (quanto soa pelo nariz), macia (0 a 1, corta o zumbido).
   const VOZES = {
-    Stivardo: { f0: 300, varia: .28, dura: .1, passo: 8, boca: 1.3, brilho: 2, notas: [1], vol: 1.3 },                                        // fina e saltitante
+    Stivardo: { humana: true, f0: 218, salto: 3.2, palavra: .2, boca: 1.14, ar: .05, nariz: .55, macia: .5, vol: 1.25 }
   };
   const quemE = q => 'Stivardo';
-  // A sílaba que cabe na letra `i` do texto: a vogal vem do texto e a altura sobe nas perguntas e nos gritos.
-  function entoa(v, texto, i) {
-    const vogal = (/[aeiou]/.exec(texto.slice(i).toLowerCase().normalize('NFD')) || ['e'])[0], r = Math.sin(i * 12.9898 + texto.length * 4.1) * 43758.5453, acaso = (r - Math.floor(r)) * 2 - 1, k = i / texto.length;
-    return [vogal, v.f0 * (1 + v.varia * acaso) * (/!/.test(texto) ? 1.15 : 1) * (/\?\s*$/.test(texto) ? .95 + .35 * k * k : 1.05 - .12 * k)];
+  // Parte o texto em sílabas e dá-lhes tempo: o total cresce com o número de palavras (e um pouco com o tamanho delas), mais as pausas da pontuação.
+  function silabas(v, texto) {
+    const lista = []; let t = 0, frase = 0;
+    for (const [, palavra, sinais] of texto.normalize('NFD').replace(/[\u0300-\u036f']/g, '').matchAll(/([A-Za-z0-9µ]+)([^A-Za-z0-9µ]*)/g)) {
+      const p = palavra.toLowerCase(), g = [...(/\d/.test(p) ? 'nove' : p.length > 3 ? p.replace(/([^aeiouy])e$/, '$1') : p).matchAll(/([^aeiouy]*)([aeiouy]+)/g)], grupos = g.length ? g : [[0, p[0], 'e']];
+      const dura = v.palavra * (.55 + .3 * grupos.length) / grupos.length;
+      grupos.forEach(([, c, vo], i) => { const d = dura + Math.min(.6, Math.max(0, vo.length - 2) * .09); lista.push({ t, d, vogal: vo[0] === 'y' ? 'i' : vo[0], ataque: /[szfhxc]|th/.test(c) ? 'sopro' : /[ptkbdgqj]/.test(c) ? 'estalo' : '', fim: i === grupos.length - 1, frase }); t += d; });
+      const u = lista[lista.length - 1]; if (/[.!?]/.test(sinais)) { u.sinal = /\?/.test(sinais) ? '?' : /!/.test(sinais) ? '!' : '.'; t += .28; frase++; } else if (/[,:;]/.test(sinais)) { u.sinal = ','; t += .14; }
+    }
+    const u = lista[lista.length - 1]; if (u && !u.sinal) u.sinal = '.';
+    const T = u ? u.t + u.d : 0, k = T > 4 ? (4 + (T - 4) / 2) / T : T && T < .32 ? .32 / T : 1; for (const x of lista) { x.t *= k; x.d *= k; }     // acima de 4 s cresce só metade, para não cansar
+    lista.dura = T * k; return lista;
   }
+  // Melodia da fala: cada frase começa um pouco acima e desce; as perguntas sobem no fim e os gritos começam mais alto. Em semitons.
+  function entoa(v, l, texto) {
+    const frases = {}; for (const x of l) { const f = frases[x.frase] ||= { a: x.t }; f.b = x.t + x.d; f.sinal = x.sinal || f.sinal; }
+    l.forEach((x, i) => {
+      const f = frases[x.frase], k = (x.t - f.a) / Math.max(.01, f.b - f.a), r = Math.sin(i * 12.9898 + texto.length * 4.1) * 43758.5453, acaso = (r - Math.floor(r)) * 2 - 1;
+      x.st = v.salto * (.55 * acaso + (f.sinal === '?' ? -.2 + 1.3 * k ** 3 : f.sinal === '!' ? .7 - .8 * k : .35 - .75 * k)); x.forca = (f.sinal === '!' ? 1.1 : 1) * (.9 + .14 * acaso);
+    });
+    return l;
+  }
+  // Grunhidos de gente, à maneira de um aldeão resmungão: "hm", "hrm", "uh". Calcula o som amostra a amostra, sem eco.
+  // Cada abrir da garganta tem duração e força um pouco diferentes: é essa irregularidade que tira o ar de robô.
+  function murmurio(v, texto, sr) {
+    const l = entoa(v, silabas(v, texto), texto), G = []; let g = null;
+    for (const x of l) { if (!g) G.push(g = { t: x.t, st: x.st, forca: x.forca, vogal: x.vogal, sopro: x.ataque === 'sopro' }); g.d = x.t + x.d - g.t; g.sinal = x.sinal; if (g.d > .25 || x.sinal) g = null; }     // junta sílabas curtas num só grunhido
+    const N = Math.ceil((l.dura + .12) * sr), out = new Float32Array(N); let semente = texto.length * 7919 + 17; const acaso = () => (semente = (semente * 16807) % 2147483647) / 1073741823.5 - 1;
+    // Ressoadores em cadeia (três da boca, um agudo e o do nariz) e o zero do nariz.
+    const y1 = new Float64Array(5), y2 = new Float64Array(5), A = new Float64Array(5), B = new Float64Array(5), C = new Float64Array(5); let za = 1, zb = 0, zc = 0, x1 = 0, x2 = 0;
+    const res = (k, f, l) => { const r = Math.exp(-Math.PI * l / sr); C[k] = -r * r; B[k] = 2 * r * Math.cos(2 * Math.PI * f / sr); A[k] = 1 - B[k] - C[k]; }, liso = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+    let fase = 1, T = 1, forca = 1, deriva = 0, antes = 0, labios = 0, tom = 0, amp = 0, aberta = 0, k = -1, F = [500, 1300, 2450];
+    for (let n = 0; n < N; n++) {
+      const t = n / sr; while (k + 1 < G.length && t >= G[k + 1].t) k++;
+      const q = G[Math.max(0, k)], soa = q.d * (q.sinal ? .95 : .84), u = (t - q.t) / soa;                                    // há sempre um silêncio entre grunhidos
+      if (n % 32 === 0) {
+        amp = k < 0 || u >= 1 ? 0 : liso((t - q.t) / (q.sopro ? .05 : .028)) * liso((1 - u) * soa / .06) * q.forca * (1 - .25 * u);
+        aberta = (.25 + .75 * liso(u / .22)) * (1 - .7 * liso((u - .6) / .4));                                                               // a boca abre e volta a fechar num "m"
+        const V = VOGAIS[q.vogal], nas = Math.min(1, v.nariz + (1 - aberta) * .5); [[280, 520], [1050, 1250], [2250, 2450]].forEach(([fecho, neutra], i) => { const alvo = fecho + ((V[i] * .55 + neutra * .45) - fecho) * aberta; F[i] += (alvo - F[i]) * .06; });
+        for (let i = 0; i < 3; i++) res(i, F[i] * v.boca, [95 + 60 * nas, 150 + 90 * nas, 230][i]); res(3, 3500 * v.boca, 350); res(4, 270, 110);
+        const fz = 270 + 110 * nas, r = Math.exp(-Math.PI * 110 / sr), c = -r * r, b = 2 * r * Math.cos(2 * Math.PI * fz / sr), a = 1 - b - c; za = 1 / a; zb = -b / a; zc = -c / a;
+      }
+      if (fase >= 1) {                                                                                                          // nova abertura da garganta
+        fase -= 1; deriva = deriva * .93 + acaso() * .0045; const arco = 2.2 * Math.sin(Math.PI * Math.min(1, u * 1.15)) - 1 - (q.sinal === '?' ? -3.5 * liso((u - .3) / .6) : (q.sinal ? 3.2 : 1.4) * liso((u - .45) / .55));
+        T = sr / (v.f0 * 2 ** ((q.st + arco) / 12) * (1 + deriva + acaso() * .009)); forca = 1 + acaso() * .09;
+      }
+      const ab = .42, fe = .11, sopra = fase < ab ? .5 - .5 * Math.cos(Math.PI * fase / ab) : fase < ab + fe ? Math.cos(Math.PI / 2 * (fase - ab) / fe) : 0; fase += 1 / T;
+      const fluxo = sopra * forca, pulso = (fluxo - antes) * T * .12; antes = fluxo;
+      const ar = acaso() * v.ar * (.35 + sopra) * (q.sopro && u < .22 ? 3 : 1); tom += (pulso - tom) * (1 - v.macia * .75);
+      const bruto = (tom + ar) * amp; let x = bruto - .8 * labios; labios = bruto;                                             // os lábios deixam sair melhor os agudos
+      const z = za * x + zb * x1 + zc * x2; x2 = x1; x1 = x; x = z;
+      for (let i = 0; i < 5; i++) { const y = A[i] * x + B[i] * y1[i] + C[i] * y2[i]; y2[i] = y1[i]; y1[i] = y; x = y; }
+      out[n] = x;
+    }
+    let s = 0, c = 0, pico = 0; for (const x of out) pico = Math.max(pico, Math.abs(x)); for (const x of out) if (Math.abs(x) > pico * .05) { s += x * x; c++; }
+    const ganho = Math.min(.24 / Math.sqrt(s / Math.max(1, c)), .95 / (pico || 1)); for (let i = 0; i < N; i++) out[i] *= ganho;                 // todas as falas com o mesmo volume
+    return out;
+  }
+  const duraDe = (v, texto) => silabas(v, texto).dura, duraFala = (quem, texto) => duraDe(VOZES[quemE(quem)], texto);
 
   // ---------- Instrumentos. Servem para o contexto normal e para o OfflineAudioContext ----------
   function banda(ctx, saida) {
@@ -314,7 +370,7 @@ window.Som = (() => {
     const mesa = ctx.createGain(), alto = ctx.createBiquadFilter(), baixo = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor();
     alto.type = 'highpass'; alto.frequency.value = 38; baixo.type = 'lowpass'; baixo.frequency.value = 12000; comp.threshold.value = -12; comp.ratio.value = 4; mesa.gain.value = .8;
     mesa.connect(alto); alto.connect(baixo); baixo.connect(comp); comp.connect(saida);
-    const NIVEL = { melodia: .25, eco: .19, baixo: .25, piano: .12, ritmo: .36, efeitos: .3 }, canais = {};
+    const NIVEL = { melodia: .25, eco: .19, baixo: .25, piano: .12, ritmo: .36, efeitos: .3, voz: .5 }, canais = {};
     for (const n in NIVEL) { canais[n] = ctx.createGain(); canais[n].gain.value = NIVEL[n]; canais[n].connect(mesa); }
     const liga = (no, g, canal, t, fim) => { no.connect(g); g.connect(canais[canal]); no.start(t); no.stop(fim); no.onended = () => g.disconnect(); };
     function golpe(t, vol, buf, freq, dura, canal = 'ritmo') { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = freq / ctx.sampleRate; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dura); liga(s, g, canal, t, t + dura); }
@@ -322,17 +378,10 @@ window.Som = (() => {
     // Som simples para efeitos: desliza de f0 para f1. forma: .125, .25, .5 (pulso) ou 'tri'.
     function tom(t, dura, f0, f1 = f0, forma = .5, vol = 1) { const o = ctx.createOscillator(), g = ctx.createGain(); o.setPeriodicWave(forma === 'tri' ? tri : pulso[forma]); o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dura); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.setValueAtTime(vol, t + dura * .5); g.gain.linearRampToValueAtTime(0, t + dura); liga(o, g, 'efeitos', t, t + dura); }
     const chia = (t, dura, freq, vol = 1, curto) => golpe(t, vol, curto ? RU.curto : RU.longo, freq, dura, 'efeitos');
-    // Uma sílaba murmurada: um zumbido (a garganta) passa por três filtros (a boca, na forma da vogal). Não diz palavras.
-    let sala; const eco = () => { if (!sala) { sala = ctx.createDelay(1); const fb = ctx.createGain(), g = ctx.createGain(); sala.delayTime.value = .21; fb.gain.value = .5; g.gain.value = .55; sala.connect(fb); fb.connect(sala); sala.connect(g); g.connect(canais.efeitos); } return sala; };
-    function silaba(t, v, vogal, f0) {
-      const g = ctx.createGain(), soma = ctx.createGain(), fim = t + v.dura; g.connect(canais.efeitos); if (v.eco) g.connect(eco());
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v.vol, t + v.dura * .22); g.gain.setValueAtTime(v.vol, t + v.dura * .55); g.gain.linearRampToValueAtTime(0, fim);
-      VOGAIS[vogal].forEach((f, i) => { const b = ctx.createBiquadFilter(), h = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f * v.boca; b.Q.value = [5, 9, 9][i]; h.gain.value = [1, v.brilho, v.brilho * .4][i]; soma.connect(b); b.connect(h); h.connect(g); });
-      const nos = v.notas.map(k => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * k * .96, t); o.frequency.linearRampToValueAtTime(f0 * k * 1.03, t + v.dura * .4); o.frequency.linearRampToValueAtTime(f0 * k * .94, fim); o.connect(soma); return o; });
-      if (v.rouco) {                                                                           // rouquidão: a voz treme depressa e deixa passar ar
-        const l = ctx.createOscillator(), lg = ctx.createGain(), s = ctx.createBufferSource(), sg = ctx.createGain(); l.type = 'square'; l.frequency.value = f0 / 2; lg.gain.value = v.rouco * .45; l.connect(lg); lg.connect(soma.gain); s.buffer = RU.longo; s.loop = true; s.playbackRate.value = .12; sg.gain.value = v.rouco * .45; s.connect(sg); sg.connect(soma); nos.push(l, s);
-      }
-      nos.forEach(o => { o.start(t); o.stop(fim + .01); }); nos[0].onended = () => { soma.disconnect(); g.disconnect(); };
+    // Uma fala inteira, já calculada por `murmurio`.
+    function fala(t0, v, texto) {
+      const d = murmurio(v, texto, ctx.sampleRate), buf = ctx.createBuffer(1, d.length, ctx.sampleRate), o = ctx.createBufferSource(), g = ctx.createGain(); buf.copyToChannel(d, 0); o.buffer = buf; g.gain.value = v.vol; o.connect(g); g.connect(canais.voz); o.start(t0); o.onended = () => g.disconnect();
+      return { fim: t0 + duraDe(v, texto), cala(t) { g.gain.setTargetAtTime(0, t, .015); o.stop(t + .12); } };
     }
     const RITMO = {
       bombo, caixa: (t, v) => { golpe(t, v * .7, RU.longo, 16000, .13); bombo(t, v * .3, 240, 150, .07); }, prato: (t, v) => golpe(t, v * .38, RU.longo, 90000, .035), aberto: (t, v) => golpe(t, v * .3, RU.longo, 80000, .18),
@@ -353,13 +402,13 @@ window.Som = (() => {
       }
       liga(o, g, e.canal, t, fim + .03);
     }
-    return { toca, tom, chia, silaba, canais, NIVEL, mesa };
+    return { toca, tom, chia, fala, canais, NIVEL, mesa };
   }
   // Instante de um passo, com um pouco de balanço nas semicolcheias fracas.
   const quando = (p, x) => (x + (Math.floor(x) % 2 ? p.mu.balanco || 0 : 0)) * p.passo;
 
   // ---------- Tocar: agenda 150 ms à frente, a cada 25 ms ----------
-  let ctx, geral, b, fx, atual = null, mudo = false, volume = .8;
+  let ctx, geral, b, fx, atual = null, mudo = false, volume = .8, tensao = 0;
   try { mudo = localStorage.getItem('nanochip-mudo') === '1'; } catch { /* sem armazenamento: começa com som */ }
   function abre() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); geral = ctx.createGain(); geral.gain.value = mudo ? 0 : 1; geral.connect(ctx.destination); b = banda(ctx, geral); fx = banda(ctx, geral); } if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); }
   const desvanece = q => { q.mesa.gain.cancelScheduledValues(ctx.currentTime); q.mesa.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => q.mesa.disconnect(), 500); };
@@ -379,12 +428,17 @@ window.Som = (() => {
   function camada(c) { for (const n in c) if (b.canais[n]) b.canais[n].gain.setTargetAtTime(c[n] ? b.NIVEL[n] : 0, ctx.currentTime, .05); }
   // ---------- No jogo ----------
   // O browser só deixa haver som depois de uma tecla ou de um toque; até lá, estas funções não fazem nada.
-  const TODAS = { melodia: true, eco: true, piano: true, baixo: true, ritmo: true }; let pedida = null, marca = '';
-  // Pede a música da cena (chama-se a cada instante): só troca se for outra, e só mexe nas camadas se mudarem.
-  function musica(nome, camadas) {
+  const TODAS = { melodia: true, eco: true, piano: true, baixo: true, ritmo: true }; let pedida = null, marca = '', voz = null;
+  // Quanto a música pesa em cada momento, de 0 (calmo) a 1 (intenso). Uma cena pode mandar outro valor em `forca`.
+  // Nos momentos calmos a música fica baixa e recua muito quando alguém fala; nos intensos fica alta e quase não recua.
+  const FORCA = { pensar: .25, grandioso: .8 }, nivelDe = f => .33 + .32 * f, recuoDe = f => 10 ** ((-8 + 6.5 * f) / 20);
+  // Pede a música da cena (chama-se a cada instante): só troca se for outra, e só mexe no resto se mudar.
+  function musica(nome, camadas, forca) {
     if (!ctx || ctx.state !== 'running') return;
-    if (nome !== pedida) { pedida = nome; marca = ''; volume = .5; if (nome) toca(Musicas[nome]); else para(); }
+    const f = forca ?? FORCA[nome] ?? .5, fala = voz && ctx.currentTime < voz.fim + .1, alvo = nivelDe(f) * (fala ? recuoDe(f) : 1);
+    if (nome !== pedida) { pedida = nome; marca = ''; volume = tensao = alvo; if (nome) toca(Musicas[nome]); else para(); }
     if (!nome || !atual) return; const m = JSON.stringify(camadas || 0); if (m !== marca) { marca = m; camada({ ...TODAS, ...camadas }); }
+    if (Math.abs(alvo - tensao) > .004) { b.mesa.gain.setTargetAtTime(alvo, ctx.currentTime, alvo < tensao ? .06 : .25); tensao = alvo; }   // recua depressa, volta devagar
   }
   const n = s => hz(midi(s)), escada = (t, notas, passo, dura, forma, vol) => notas.forEach((q, i) => fx.tom(t + i * passo, dura, n(q), n(q), forma, vol));
   const MOTIVO = ['D5', 'A5', 'G5', 'B5', 'A5'];                                               // o motivo das três músicas também assina as vitórias
@@ -401,14 +455,19 @@ window.Som = (() => {
     empurra: t => fx.tom(t, 4.6, 110, 440, .125, .4), estoura: t => { fx.tom(t, .07, 1200, 200, .5, .7); fx.chia(t + .03, .2, 30000, .7); }
   };
   function efeito(nome) { if (!ctx || ctx.state !== 'running' || mudo) return; if (!EFEITOS[nome]) throw Error('efeito ' + nome); EFEITOS[nome](ctx.currentTime + .004); }
-  // Murmúrio de uma letra (diálogos, enquanto o texto aparece) ou de uma legenda inteira (cutscenes).
-  function murmura(quem, texto, antes, agora) { if (!ctx || ctx.state !== 'running' || mudo) return; const v = VOZES[quemE(quem)], i = Math.floor(agora); if (Math.floor(antes / v.passo) === Math.floor(agora / v.passo) && antes > 0) return; fx.silaba(ctx.currentTime + .004, v, ...entoa(v, texto, i)); }
-  function frase(quem, texto, onde = fx, t0) { const v = VOZES[quemE(quem)]; for (let i = 0; i < texto.length; i += v.passo) if (/[a-z]/i.test(texto.slice(i, i + v.passo))) onde.silaba((t0 ?? ctx.currentTime + .02) + i / 62, v, ...entoa(v, texto, i)); }
-  let legenda = '';
+  // Uma personagem murmura o texto inteiro. Cala quem estivesse a falar; com `segue`, espera que acabe.
+  function fala(quem, texto, segue) {
+    if (!ctx || ctx.state !== 'running' || mudo) return; let t = ctx.currentTime + .02;
+    if (segue && voz) t = Math.max(t, voz.fim + .12); else cala(); voz = fx.fala(t, VOZES[quemE(quem)], texto);
+  }
+  let legenda = ''; function cala() { if (voz && ctx.currentTime < voz.fim + .2) voz.cala(ctx.currentTime); voz = null; legenda = ''; }
   // A cutscene chama isto a cada imagem com a legenda do momento; só fala o que for novo.
-  function diz(quem, texto) { if (texto === legenda) return; const novo = legenda && texto.startsWith(legenda) ? texto.slice(legenda.length) : texto; legenda = texto; if (quem && novo.trim() && ctx && ctx.state === 'running' && !mudo) frase(quem, novo); }
-  async function rendeVoz(quem, texto) { const o = new OfflineAudioContext(1, 44100 * 4, 44100); frase(quem, texto, banda(o, o.destination), .05); return o.startRendering(); }
-  function corta() { if (ctx) { desvanece(fx); fx = banda(ctx, geral); } }                       // cala os efeitos compridos
+  function diz(quem, texto) {
+    if (texto === legenda) return; const segue = !!legenda && texto.startsWith(legenda), novo = segue ? texto.slice(legenda.length) : texto;
+    if (!segue) cala(); if (quem && novo.trim()) fala(quem, novo, segue); legenda = texto;
+  }
+  async function rendeVoz(quem, texto) { const v = VOZES[quemE(quem)], o = new OfflineAudioContext(1, Math.ceil(44100 * (duraFala(quem, texto) + (v.eco ? 1.5 : .4))), 44100); banda(o, o.destination).fala(.05, v, texto); return o.startRendering(); }
+  function corta() { if (ctx) { cala(); desvanece(fx); fx = banda(ctx, geral); } }                       // cala os efeitos compridos
   function alterna() { mudo = !mudo; if (ctx) geral.gain.setTargetAtTime(mudo ? 0 : 1, ctx.currentTime, .02); try { localStorage.setItem('nanochip-mudo', mudo ? '1' : '0'); } catch { /* fica só para esta vez */ } return mudo; }
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
   // Desenha um efeito em memória, para o medir.
@@ -416,7 +475,7 @@ window.Som = (() => {
   function posicao() { if (!atual) return null; const { p } = atual; let x = (ctx.currentTime - atual.zero) / p.passo; if (atual.p.mu.volta !== undefined && x > p.total) x = p.volta + (x - p.total) % (p.total - p.volta); return Math.max(0, x); }
   // Desenha a música num ficheiro de áudio em memória, para a medir sem a ouvir.
   async function rende(mu, seg, so) { const p = compila(mu), T = Math.min(seg || 1e9, p.total * p.passo + 1.5), o = new OfflineAudioContext(1, Math.ceil(T * 44100), 44100), q = banda(o, o.destination); if (so) for (const n in q.canais) if (n !== so) q.canais[n].gain.value = 0; for (const e of p.ev) { const t = quando(p, e.t); if (t < T) q.toca(e, t + .02, e.dur * p.passo * .94); } return o.startRendering(); }
-  return { toca, para, camada, posicao, compila, acorde, rende, abre, musica, efeito, murmura, frase, diz, rendeVoz, corta, alterna, rendeEfeito, nomes: Object.keys(EFEITOS), get mudo() { return mudo; }, get estado() { return { ctx: ctx?.state, pedida, marca }; }, get aTocar() { return atual?.p.mu || null; } };
+  return { toca, para, camada, posicao, compila, acorde, rende, abre, musica, efeito, fala, cala, diz, duraFala, FORCA, nivelDe, recuoDe, rendeVoz, corta, alterna, rendeEfeito, nomes: Object.keys(EFEITOS), get mudo() { return mudo; }, get estado() { return { ctx: ctx?.state, pedida, marca, tensao, fala: !!voz && ctx.currentTime < voz.fim }; }, get aTocar() { return atual?.p.mu || null; } };
 })();
 
 // MÚSICAS — originais, escritas para este jogo. Espírito: consolas dos anos 80 com samba e jazz elétrico dos anos 70. Nenhuma melodia é citada.
@@ -512,27 +571,27 @@ window.Motor = (() => {
     if (!bate(p.x, ny)) p.y = ny;
   }
 
-  function mudar(nova) { cena = nova; falas = []; aoFechar = null; cortina = 1; if (cena.iniciar) cena.iniciar(); }
+  function mudar(nova) { window.Som?.cala(); cena = nova; falas = []; aoFechar = null; cortina = 1; if (cena.iniciar) cena.iniciar(); }
   function nivel(n) { niveis.push(n); }
   // Um nível ganho chama isto: fica marcado no lobby e volta-se para lá.
   const feitos = new Set();
-  // aoConcluir[id]() pode devolver uma cena (uma cutscene) para mostrar antes do lobby, só da primeira vez.
+  // aoConcluir[id](novo) pode devolver uma cena (uma cutscene) para mostrar antes do lobby; `novo` diz se é a primeira vez.
   const aoConcluir = {};
-  function concluir(id) { const novo = !feitos.has(id); feitos.add(id); som('vitoria'); mudar(novo && aoConcluir[id] ? aoConcluir[id]() : Cartao); }
+  function concluir(id) { const novo = !feitos.has(id); feitos.add(id); som('vitoria'); mudar(aoConcluir[id]?.(novo) || Cartao); }
 
   function passo(dt) {
-    window.Som?.musica(cena.musica !== undefined ? cena.musica : cena.id ? 'pensar' : null, cena.camadas); aviso = Math.max(0, aviso - dt);
+    window.Som?.musica(cena.musica !== undefined ? cena.musica : cena.id ? 'pensar' : null, cena.camadas, cena.forca); aviso = Math.max(0, aviso - dt);
     tempo += dt; cortina = Math.max(0, cortina - dt * 2.5);
     if (falas.length) {
-      const antes = letras; letras += dt * 70;
-      if (letras < falas[0].texto.length) window.Som?.murmura(falas[0].quem, falas[0].texto, antes, letras);
+      if (!letras) window.Som?.fala(falas[0].quem, falas[0].texto);                          // a voz dura conforme as palavras e cala-se quando se avança
+      letras += dt * Math.min(70, falas[0].texto.length / (.75 * (window.Som?.duraFala(falas[0].quem, falas[0].texto) || .1)));   // o texto acaba pouco antes da voz
       const op = letras >= falas[0].texto.length && falas[0].opcoes;
       if (op && premiu('KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight')) som('escolhe');
       if (op) escolha = (escolha + op.length + premiu('KeyD', 'ArrowRight') - premiu('KeyA', 'ArrowLeft')) % op.length;
       if (premiu('Enter', 'Space', 'KeyE')) {
         if (letras < falas[0].texto.length) letras = 1e4;    // primeira tecla acaba de escrever, a segunda avança
-        else if (op) { som('confirma'); const { fazer } = op[escolha]; falas = []; aoFechar = null; if (fazer) fazer(); }
-        else { som('avanca'); falas.shift(); letras = 0; }
+        else if (op) { som('confirma'); const { fazer } = op[escolha]; falas = []; aoFechar = null; window.Som?.cala(); if (fazer) fazer(); }
+        else { som('avanca'); falas.shift(); letras = 0; window.Som?.cala(); }
         if (!falas.length && aoFechar) { const f = aoFechar; aoFechar = null; f(); }
       }
     } else {
@@ -825,14 +884,14 @@ window.Cutscene = (() => {
       Arte.vapor(c, 228, 112, t); Arte.steve(c, { x: entre(-10, 172, q / 2.4), y: 146, dir: 'lado', lado: 1, anda: q < 2.4 }, t);
       q < 2.2 ? faixa(c, '', 'Nanophotonics Lab. Professor Stivardo is working late. Again.') : faixa(c, 's', 'Allora... where did I put my laser goggles?');
     }],
-    [4.2, (c, q, t) => {                                                                    // 3. Encontra o telemóvel (com os óculos na testa)
+    [4.4, (c, q, t) => {                                                                    // 3. Encontra o telemóvel (com os óculos na testa)
       c.drawImage(Cenarios.de('escuro'), 0, 0); roda(c, 292, 46, 24, 12, t * .4, [P.k, '#2a1a22', '#3b2530', '#4d303a']); caixa(c, 196, 118, 150, 7, P.c2); R(c, P.c3, 197, 119, 148, 1); caixa(c, 206, 124, 7, 34, P.c1);
       Cenarios.brilho(c, P.e1, 128, 78, 56 + Math.sin(t * 5) * 5, 50); retrato(c, 60, 23, { braco: entre(.2, 1.15, q / .9), mao: 'telemovel' });
-      faixa(c, 's', q < 2.3 ? 'Mamma mia. A phone, lost in my lab ten years ago...' : '...and it is still ON?');
+      faixa(c, 's', q < 2.6 ? 'Mamma mia. A phone, lost in my lab ten years ago...' : '...and it is still ON?');
     }],
-    [6, (c, q, t) => {                                                                      // 4. O chip por trás do vidro
+    [6.3, (c, q, t) => {                                                                    // 4. O chip por trás do vidro
       zoom(c, 'vidro', entre(1, 1.4, q / 5.8), 164, 108);
-      faixa(c, 's', q < 2.1 ? 'Transistors of two nanometres. In a phone this old?' : q < 4.1 ? 'Impossibile! Ten years ago, nobody could build this.' : 'So who did? And how? I must know.');
+      faixa(c, 's', q < 2.1 ? 'Transistors of two nanometres. In a phone this old?' : q < 4.4 ? 'Impossibile! Ten years ago, nobody could build this.' : 'So who did? And how? I must know.');
     }],
     [7, (c, q, t) => {                                                                      // 5. A mesa ótica: quer descobrir como o chip foi feito
       c.drawImage(Cenarios.de('mesa'), 0, 0); const pos = q > 1.6;
@@ -903,6 +962,7 @@ window.Cutscene = (() => {
   const SONS = { 2: [[.8, 'clique']], 4: [[1.6, 'clique'], [2.6, 'feixe'], [4.8, 'feixe']], 5: [[1.5, 'cafe'], [2.1, 'alarme'], [3.2, 'alarme']], 6: [[.05, 'carga']], 7: [[.05, 'disparo']], 8: [[.1, 'encolhe']], 9: [[.05, 'queda']], 10: [[.05, 'queda']], 11: [[.05, 'queda']], 12: [[.5, 'pousa']] };
   return {
     get musica() { return plano > 5 && plano < 12 ? 'grandioso' : 'pensar'; },
+    get forca() { return plano < 6 ? .25 : plano === 6 ? .65 : plano < 9 ? 1 : plano < 12 ? .8 : .35; },      // a música cresce com o laser e acalma na catedral
     get camadas() { return plano < 3 ? { eco: false, ritmo: false } : undefined; },
     iniciar() { plano = 0; q = 0; },
     atualizar(dt) {
