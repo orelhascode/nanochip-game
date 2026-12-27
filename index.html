@@ -1,46 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nanochip: the opening</title>
-<meta property="og:title" content="Nanochip: the opening">
-<meta property="og:description" content="A professor, a five-terawatt laser and an impossible phone.">
-<style>html,body{margin:0;height:100%;background:#05040b;overflow:hidden;touch-action:manipulation}body{display:grid;place-items:center}canvas{display:block;image-rendering:pixelated}</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nanochip</title>
+<meta property="og:title" content="Nanochip">
+<meta property="og:description" content="A tiny professor, a forgetful friend and a chip that thinks.">
+<style>html,body{margin:0;height:100%;background:#05040b;overflow:hidden}body{display:grid;place-items:center}canvas{display:block;image-rendering:pixelated}</style>
 </head>
 <body>
-<canvas id="jogo" aria-label="Opening cutscene of the game Nanochip"></canvas>
-<!-- Os mesmos ficheiros do jogo completo, que está em jogo/. -->
-<script src="jogo/js/pixel.js"></script>
-<script src="jogo/js/arte.js"></script>
-<script src="jogo/js/notas.js"></script>
-<script src="jogo/js/som.js"></script>
-<script src="jogo/js/musicas.js"></script>
-<script src="jogo/js/motor.js"></script>
-<script src="jogo/js/cenas/cenarios.js"></script>
-<script src="jogo/js/cenas/cutscene.js"></script>
-<script>
-// CARTÃO — aparece antes e depois da cutscene.
-window.Cartao = (() => {
-  const { P, R, texto, roda } = Pixel; let m, visto = false, acordado = false;
-  return {
-    musica: 'festa', forca: .65,
-    iniciar() { m = m || Arte.abismo(1); },
-    atualizar() { Cenarios.aquecer(); if (!acordado) { acordado = Som.mudo || !!Som.estado.ctx; return; } if (Motor.premiu('Enter', 'Space')) { visto = true; Motor.mudar(Cutscene); } },
-    desenhar(c, t) {
-      c.drawImage(m.f, 0, 0); Arte.vida(c, m, t);
-      roda(c, 30, 150, 44, 16, t * .5); roda(c, 92, 172, 22, 10, -t * .8 + .5); roda(c, 292, 148, 38, 14, -t * .55); roda(c, 236, 174, 20, 8, t);
-      texto(c, 'NANOCHIP', 160, 44, P.c4, 'centro', 5, P.c1); texto(c, visto ? 'to be continued...' : 'the opening', 160, 92, P.p, 'centro');
-      Arte.steve(c, { x: 160, y: 132 }, t); texto(c, 'M  sound on/off', 314, 5, P.n5, 'dir');
-      R(c, P.k, 0, 151, 320, 29); R(c, P.c3, 0, 150, 320, 1);
-      if (t % 1 < .65) texto(c, !acordado ? 'PRESS ANY KEY OR TAP' : visto ? 'ENTER OR TAP TO WATCH AGAIN' : 'ENTER OR TAP TO WATCH', 160, 161, P.a1, 'centro');
-    }
-  };
-})();
-// No telemóvel, um toque vale por Enter.
-addEventListener('pointerdown', () => { for (const t of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(t, { code: 'Enter' })); });
-for (const e of ['touchend', 'click']) addEventListener(e, () => Som.abre());                // alguns telemóveis só ligam o som aqui
-window.Atrio = Cartao;                                                                       // no fim, a abertura volta aqui em vez de ir para o lobby
-Motor.comecar(Cartao);
-</script>
+<canvas id="jogo" aria-label="Jogo Nanochip"></canvas>
+<!-- Scripts simples, sem módulos nem build: abre com duplo clique. A ordem conta. -->
+<script src="js/fisica.js"></script>
+<script src="js/pixel.js"></script>
+<script src="js/arte.js"></script>
+<script src="js/notas.js"></script><script src="js/som.js"></script>
+<script src="js/musicas.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/niveis/nivel1.js"></script>
+<script src="js/niveis/nivel2.js"></script>
+<script src="js/niveis/nivel3.js"></script>
+<script src="js/cenas/titulo.js"></script>
+<script src="js/cenas/cenarios.js"></script>
+<script src="js/cenas/cutscene.js"></script>
+<script src="js/cenas/tristan.js"></script>
+<script src="js/cenas/casa.js"></script>
+<script src="js/cenas/final.js"></script>
+<script src="js/cenas/atrio.js"></script>
+<script src="js/toque.js"></script>
+<script>Motor.comecar(Titulo);</script>
 </body>
 </html>

@@ -68,5 +68,6 @@
   addEventListener('keydown', e => { if (e.isTrusted) liga(false); });
   for (const n of ['touchend', 'click']) addEventListener(n, () => window.Som?.abre());        // alguns telemóveis só ligam o som aqui
   addEventListener('contextmenu', e => { if (Motor.toque) e.preventDefault(); });
-  if (matchMedia('(hover: none) and (pointer: coarse)').matches) liga(true);
+  // Telemóvel ou computador? Conta o apontador principal (dedo ou rato); alguns Android dizem ter rato, por isso vê-se também o nome do browser.
+  if (matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) liga(true);
 })();
