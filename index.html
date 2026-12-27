@@ -21,18 +21,18 @@
 <script>
 // CARTÃO — aparece antes e depois da cutscene.
 window.Cartao = (() => {
-  const { P, R, texto, roda } = Pixel; let m, visto = false;
+  const { P, R, texto, roda } = Pixel; let m, visto = false, acordado = false;
   return {
     musica: 'festa', forca: .65,
     iniciar() { m = m || Arte.abismo(1); },
-    atualizar() { Cenarios.aquecer(); if (Motor.premiu('Enter', 'Space')) { visto = true; Motor.mudar(Cutscene); } },
+    atualizar() { Cenarios.aquecer(); if (!acordado) { acordado = Som.mudo || !!Som.estado.ctx; return; } if (Motor.premiu('Enter', 'Space')) { visto = true; Motor.mudar(Cutscene); } },
     desenhar(c, t) {
       c.drawImage(m.f, 0, 0); Arte.vida(c, m, t);
       roda(c, 30, 150, 44, 16, t * .5); roda(c, 92, 172, 22, 10, -t * .8 + .5); roda(c, 292, 148, 38, 14, -t * .55); roda(c, 236, 174, 20, 8, t);
       texto(c, 'NANOCHIP', 160, 44, P.c4, 'centro', 5, P.c1); texto(c, visto ? 'to be continued...' : 'the opening', 160, 92, P.p, 'centro');
       Arte.steve(c, { x: 160, y: 132 }, t); texto(c, 'M  sound on/off', 314, 5, P.n5, 'dir');
       R(c, P.k, 0, 151, 320, 29); R(c, P.c3, 0, 150, 320, 1);
-      if (t % 1 < .65) texto(c, visto ? 'ENTER OR TAP TO WATCH AGAIN' : 'ENTER OR TAP TO WATCH', 160, 161, P.a1, 'centro');
+      if (t % 1 < .65) texto(c, !acordado ? 'PRESS ANY KEY OR TAP' : visto ? 'ENTER OR TAP TO WATCH AGAIN' : 'ENTER OR TAP TO WATCH', 160, 161, P.a1, 'centro');
     }
   };
 })();

@@ -135,8 +135,8 @@ window.Arte = (() => {
     let resta = letras; partir(f.texto, 250).forEach((l, i) => { texto(c, l.slice(0, Math.max(0, resta)), 52, 142 + i * 10, P.p); resta -= l.length + 1; });
     if (f.etiqueta) texto(c, f.etiqueta, 306, 130, P.a1, 'dir');
     if (letras >= f.texto.length) {
-      if (f.opcoes) { let x = 52; f.opcoes.forEach((o, i) => { const l = largura(o.texto) + 11, s = i === escolha; caixa(c, x, 161, l, 12, s ? P.c2 : P.n2, s ? P.a1 : P.n4); texto(c, o.texto, x + 6, 163, s ? P.br : P.n5); x += l + 6; }); texto(c, '◂ ▸ Enter', 306, 163, P.a1, 'dir'); }
-      else texto(c, 'Enter ▸', 306, 163, P.a1, 'dir');
+      if (f.opcoes) { let x = 52; f.caixas = []; f.opcoes.forEach((o, i) => { const l = largura(o.texto) + 11, s = i === escolha; f.caixas.push([x, emCima ? 58 : 161, l, 12]); caixa(c, x, 161, l, 12, s ? P.c2 : P.n2, s ? P.a1 : P.n4); texto(c, o.texto, x + 6, 163, s ? P.br : P.n5); x += l + 6; }); texto(c, Motor.toque ? 'Tap one' : '◂ ▸ Enter', 306, 163, P.a1, 'dir'); }
+      else texto(c, Motor.toque ? 'Tap ▸' : 'Enter ▸', 306, 163, P.a1, 'dir');
     }
     c.restore();
   }

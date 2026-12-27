@@ -96,5 +96,6 @@ window.Motor = (() => {
   function comecar(primeira) { mudar(primeira); requestAnimationFrame(t => { antes = t; ciclo(t); }); }
 
   return { L, A, ctx, niveis, nivel, feitos, concluir, aoConcluir, mudar, falar, som, marcas, mover, premiu, segura, agir, comecar, passo, pintar,
-           get cena() { return cena; }, get aFalar() { return falas.length > 0; } };
+           get cena() { return cena; }, get aFalar() { return falas.length > 0; }, get fala() { return falas[0] || null; }, toque: false,
+           escolher(i) { if (i < 0) letras = 1e4; else if (falas[0]?.opcoes?.[i] && letras >= falas[0].texto.length) { escolha = i; novas.add('Enter'); } } };
 })();

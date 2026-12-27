@@ -111,7 +111,7 @@ window.Atrio = (() => {
       Arte.barra(c, 'THE ATRIUM');
       if (Motor.aFalar) return;
       if (i >= 0) Arte.placa(c, i === 2 && !H.lembra ? 'E  Locked' : `E  ${Motor.niveis[i].nome}`, 160, 172, P.a1); else if (k) Arte.placa(c, `E  ${k.nome}`, 160, 172, P.a1);
-      else if (t % 1 < .7 && s.y > 158) Arte.placa(c, 'WASD or arrows', 90, 172, P.n5);
+      else if (t % 1 < .7 && s.y > 158) Arte.placa(c, Motor.toque ? 'use the cross' : 'WASD or arrows', 90, 172, P.n5);
     },
     limpa() { chegou = contou = convidou = false; conversa = 0; },                          // novo jogo
     vir(x, y) { onde = { x, y }; Motor.mudar(this); },                                      // voltar ao lobby num sítio certo
