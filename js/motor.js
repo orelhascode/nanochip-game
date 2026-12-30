@@ -1,5 +1,5 @@
 // MOTOR — entrada, cenas, diálogo e ciclo do jogo. Sem física e sem arte de níveis.
-// Um nível regista-se com Motor.nivel({ id, nome, semana, iniciar, atualizar, desenhar, dica }).
+// Um nível regista-se com Motor.nivel({ id, nome, semana, iniciar, atualizar, desenhar, etapa, ajudas }).
 window.Motor = (() => {
   const L = 320, A = 180;                       // ecrã de pixels verdadeiros; o CSS amplia sem esbater
   const tela = document.getElementById('jogo'), ctx = tela.getContext('2d');
@@ -53,7 +53,21 @@ window.Motor = (() => {
     if (!bate(p.x, ny)) p.y = ny;
   }
 
-  function mudar(nova) { window.Som?.cala(); cena = nova; falas = []; aoFechar = null; cortina = 1; if (cena.iniciar) cena.iniciar(); }
+  // AJUDA — quem demora numa etapa ouve o Tristan. A cena diz `etapa()` (um nome que muda quando se avança) e `ajudas()` (do empurrão à resposta, para o estado atual).
+  // Cada espera conta-se em segundos de jogo, sem os diálogos. H pede já a dica seguinte.
+  const ESPERAS = [30, 25, 30], REPETE = 40; let relogios = {}, quieto = 0;
+  function ajuda(pedida) {
+    const e = cena.etapa(), r = relogios[e] = relogios[e] || { t: 0, n: 0, dita: '' }, l = cena.ajudas(), i = Math.min(r.n, l.length - 1), texto = l[i];
+    r.t = 0; if (!pedida && r.n >= l.length && texto === r.dita) return;                    // a última só se repete se a situação mudou
+    r.n++; r.dita = texto; som('dica'); falar([{ quem: 'Tristan', texto, etiqueta: `HINT ${i + 1}/${l.length}` }]);
+  }
+  function vigia(dt) {
+    quieto = novas.size || baixo.size ? 0 : quieto + dt;
+    const e = cena.etapa(), r = relogios[e] = relogios[e] || { t: 0, n: 0, dita: '' }, falta = (r.n < cena.ajudas().length ? ESPERAS[r.n] ?? REPETE : REPETE) - (r.t += dt);
+    if (falta <= 0 && quieto > (falta < -10 ? .3 : 1.2)) ajuda();                              // espera que largue as teclas, para não saltar a dica sem querer
+  }
+
+  function mudar(nova) { relogios = {}; quieto = 0; window.Som?.cala(); cena = nova; falas = []; aoFechar = null; cortina = 1; if (cena.iniciar) cena.iniciar(); }
   function nivel(n) { niveis.push(n); }
   // Um nível ganho chama isto: fica marcado no lobby e volta-se para lá.
   const feitos = new Set();
@@ -77,8 +91,10 @@ window.Motor = (() => {
         if (!falas.length && aoFechar) { const f = aoFechar; aoFechar = null; f(); }
       }
     } else {
-      if (premiu('KeyH') && cena.dica) som('dica'), falar([{ quem: 'Tristan', texto: cena.dica() }]);
-      cena.atualizar(dt);
+      if (premiu('KeyH') && cena.ajudas) ajuda(true);
+      else if (premiu('KeyH') && cena.dica) som('dica'), falar([{ quem: 'Tristan', texto: cena.dica() }]);
+      const esta = cena; cena.atualizar(dt);
+      if (cena === esta && cena.ajudas && !falas.length) vigia(dt);
     }
     novas.clear();
   }

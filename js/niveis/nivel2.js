@@ -17,7 +17,7 @@
     { x: 8, y: 67, l: 22, a: 3, ligado: 2, pausa: 1.4, fase: 2 },
 
   ];
-  let fundo, s, amigo, tempoLaser, aviso;
+  let fundo, s, amigo, tempoLaser, aviso, choques;
   // Cada bancada representa uma célula de quatro pilares repetida ao longo da superfície.
   // Os números 0,1,2,3 codificam as fases 0,90,180,270 graus. A altura é um símbolo.
   // SUPOSIÇÃO de jogo: pilares ideais para 532 nm, com passos em nm selecionáveis.
@@ -480,7 +480,7 @@
       s = { ...INICIO, v:66, dir:'lado', lado:1 };
       amigo = { x:33, y:142, lado:-1 };
       bancada = null;
-      tempoLaser = aviso = 0;
+      tempoLaser = aviso = choques = 0;
       atualizarLasers();
       for (const p of postos) {
         p.fases = [...p.inicio];
@@ -491,11 +491,21 @@
       }
       Motor.falar([{quem:'Tristan',texto:'Dodge the red pulses. At the first console, press E to finish the phase staircase.'}]);
     },
-    dica() {
-      if (bancada===postos[0]) return 'Each pillar adds 90 degrees to the previous phase. Complete the last step with Q or E.';
-      if (bancada===postos[1]) return 'Descending steps steer left. After zero, a step of minus 90 degrees wraps to 270.';
-      if (bancada===postos[2]) return 'The phases are fixed. Press E to spread the pillars apart. Watch the angle decrease.';
-      return postos.every(p=>p.acertou)?'Walk left from the crystal to the exit.':'Find the next blue console. Press E to build. Aim for the gold sensor.';
+    // Dicas do Tristan, do empurrão à resposta. O motor mostra-as a quem demora na mesma etapa, ou com H.
+    etapa: () => postos.filter(p=>p.acertou).length + (bancada ? ' bancada' : ' caminho'),
+    ajudas() {
+      if (bancada===postos[0]) return ['Read the phases from left to right: 0, 90, 180... What comes next?',
+        'Every step must be 90 degrees. After 180 comes 270.', 'Change the last pillar with Q or E until it says 270. Then press Space or Up.'];
+      if (bancada===postos[1]) return ['Rising steps sent the beam right. This sensor is on the left.',
+        'The phases must go down by 90 at each pillar: 270, 180, 90, 0.', 'Left and right choose a pillar, Q and E change it. Make 270, 180, 90, 0. Then Space or Up.'];
+      if (bancada===postos[2]) return ['The beam bends too much and misses the crystal. What makes the angle smaller?',
+        'The same phase over more distance bends the light less. Spread the pillars apart.', 'Press E until the spacing is 300 nm. Then press Space or Up.'];
+      return [
+        ['Each beam has its own rhythm. Watch it once, then cross.', 'One beam at a time: go when its lamps are green, and rest in the corners.', 'Follow the walkway up to the console at the top left. Stand next to it and press E.'],
+        ['The next console is on the walkway to the right.', 'Go right along the top, then down. Stand next to the console and press E.'],
+        ['The crystal bench is at the bottom right.', 'Go right to the end, then down, then left to the console. Press E.'],
+        ['The crystal is on! Walk left from it, to the Exit.']
+      ][postos.filter(p=>p.acertou).length];
     },
     atualizar(dt) {
       // A montagem pausa o movimento e o relógio dos obstáculos.
@@ -510,6 +520,11 @@
             s.y+5>=laser.y && s.y-5<=laser.y+laser.a) {
           s.x = INICIO.x;
           s.y = INICIO.y;
+          Motor.som('errado');
+          // O Tristan explica o ritmo no primeiro choque e volta a ajudar ao quarto.
+          if (++choques === 1) Motor.falar([{quem:'Tristan',texto:'Zapped! Back to the start. Cross one beam at a time, just after its lamps turn green.'}]);
+          if (choques === 4) Motor.falar([{quem:'Tristan',texto:'Rest in the corners, where no beam reaches. Gold dots mean it is about to fire: wait.'}]);
+          return;
         }
       }
       // Cada posto resolvido permanece ligado até ao fim do nível.

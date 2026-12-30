@@ -59,7 +59,7 @@
   const mostra = (el, sim) => { if (el.hidden === sim) el.hidden = !sim; };
   function arruma() {                                                                          // só os botões que servem na cena
     const titulo = Motor.cena === window.Titulo, anda = !titulo && !filme(), f = Motor.fala;
-    menu.forEach(d => mostra(d, titulo)); base.classList.toggle('no-titulo', titulo); mostra(cruz, anda); mostra(E, anda); mostra(Q, anda && (Motor.cena === window.Casa || !!Motor.cena?.id)); mostra(H, anda && !!Motor.cena?.dica && !f); mostra(X, !titulo && !f);
+    menu.forEach(d => mostra(d, titulo)); base.classList.toggle('no-titulo', titulo); mostra(cruz, anda); mostra(E, anda); mostra(Q, anda && (Motor.cena === window.Casa || !!Motor.cena?.id)); mostra(H, anda && !!(Motor.cena?.dica || Motor.cena?.ajudas) && !f); mostra(X, !titulo && !f);
     if (cruz.hidden && ativas.size) rumo([]);
     if (Motor.toque) requestAnimationFrame(arruma);
   }

@@ -165,14 +165,17 @@
         { quem: 'Tristan', texto: 'The benches are shuffled. Walk to each step in the right order!' }
       ]);
     },
-    dica() {
-      if (step === 0 || step === 1) return 'Top-down starts with laying the SiO2 film, then coating it with resist.';
-      if (step === 2) return `CD = k1 * lambda / NA (k1=${K1}, NA=${NA}). Needs CD <= ${TARGET_W} nm.`;
-      if (step === 3) return 'Now wash away the exposed resist to reveal the film beneath.';
-      if (step === 4) return 'Isotropic etch cuts sideways; anisotropic etch cuts straight down.';
-      if (step === 5) return 'Clean off the remaining orange resist mask to finish the cycle.';
-      return 'The barrier is cleared! Walk right to the EXIT door.';
-    },
+    // Hints from Tristan, from a nudge to the answer. The engine shows them after a while in the same step, or with H.
+    etapa: () => 'step' + step,
+    ajudas: () => [
+      ['The wafer is bare. What must be there before we can cut anything?', 'We need the SiO2 film first. DEP means deposition.', 'Stand at DEP and press E.'],
+      ['Light cannot write on SiO2. We need a layer that light can change.', 'That layer is the orange photoresist. COAT puts it on.', 'Stand at COAT and press E.'],
+      ['Now light has to draw the pattern. EXP means exposure. Is our wavelength short enough?', `Shorter wavelengths print smaller gaps: CD = ${K1} × λ / ${NA.toFixed(2)}. We need ${TARGET_W} nm or less.`, 'At EXP, press Q until it says 193 nm. That prints 138 nm. Then press E.'],
+      ['Light marked the resist in the gaps. Now those parts must be washed away.', 'Washing away the lit resist is called developing: DEV.', 'Stand at DEV and press E.'],
+      ['The film is uncovered in the gaps. Carve it, but only straight down.', 'Wet HF cuts in every direction, also sideways. Dry RIE cuts downwards.', 'At ETCH, press Q until it says DRY RIE ETCH. Then press E.'],
+      ['The gap is cut, but there is still orange resist on top.', 'STRIP takes the leftover resist off.', 'Stand at STRIP and press E.'],
+      ['The wall is down! Walk right, to the EXIT.']
+    ][step],
     atualizar(dt) {
       if (Motor.premiu('Escape')) return Motor.mudar(Atrio);
       Motor.mover(s, dt, bate);

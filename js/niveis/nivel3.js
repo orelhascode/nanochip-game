@@ -7,7 +7,7 @@
   // A tua chave passa primeiro; depois chegam as descargas, que são todas as outras combinações.
   const FILA = [CHAVE, [1, 0, 0], [1, 1, 1], [0, 1, 0], [0, 1, 1], [1, 1, 0], [0, 0, 1]];
   const ESTADO = { off: ['LOCKED', 'n5'], weak: ['TOO FEW', 'c3'], on: ['LEARNS', 'v1'], leak: ['LEAKS', 'r1'] };
-  let fundo, s, amigo, w, vg, impulsos, sinal, fase, q, passo, antes, recado, viuFalha, viuChoque, voltas, abre, ganhou;
+  let fundo, s, amigo, w, vg, impulsos, sinal, fase, q, passo, antes, recado, viuFalha, viuChoque, viuPerda, voltas, abre, ganhou;
 
   const num = v => v < 0 ? '−' + -v : '' + v, chave = b => b.join(' ');
   const LE = () => passo ? .3 : .5;                                                          // segundos até a porta decidir
@@ -29,6 +29,10 @@
   function falhou() {
     fase = 'livre'; s.x = 252; const conta = total(sinal);
     if (impulsos <= 0) return gastou();
+    if (viuChoque && !viuPerda) {                                                            // ensinou SHUT com as pontes 1 e 3 abertas
+      viuPerda = true;
+      return Motor.falar([{ quem: 'Tristan', texto: `We unlearned the good weights too: our key gives only ${num(conta)}. Teach OPEN again with gates 1 and 3 on LEARNS.` }]);
+    }
     if (viuFalha && ++voltas > 1) return Motor.falar([{ quem: 'Tristan', texto: 'Our key must reach 15. LEARNS on lights 1 and 3, LOCKED on the middle one. Then teach OPEN.' }]);
     if (viuFalha) return diz(`Your key 1 0 1 gives ${num(conta)}. The door needs ${LIMIAR}.`, 'r1');
     viuFalha = true;
@@ -39,16 +43,17 @@
   }
   function depoisDoChoque() {
     fase = 'livre'; abre = false; if (impulsos <= 0) return gastou();
+    const abertas = soltas(); if (viuChoque && abertas) return Motor.falar([{ quem: 'Tristan', texto: `It opened for ${chave(sinal)} again. ${abertas} still on LEARNS: lock first, then teach the middle one.` }]);
     if (viuChoque && ++voltas > 1) return Motor.falar([{ quem: 'Tristan', texto: 'Always LOCK the weights that already work. LEARNS only on the middle one. Then teach SHUT.' }]);
     if (viuChoque) return diz(`The door opened for the surge ${chave(sinal)}. Correct that.`, 'r1');
     viuChoque = true;
     Motor.falar([
       { quem: 'Stivardo', texto: `Mannaggia! It let me in, then it opened for that surge too: ${chave(sinal)}!` },
-      { quem: 'Tristan', texto: 'Two weights are right: keep them LOCKED. Set LEARNS only on the light that your key does not have.' }
+      { quem: 'Tristan', texto: 'Weights 1 and 3 are right now, so LOCK their gates. Set LEARNS only on the light our key does not have.' }
     ]);
   }
   function gastou() {
-    esquece(); Motor.falar([{ quem: 'Tristan', texto: 'No pulses left, and it slipped back to 6, 0, 6. Think before you teach. Again!' }]);
+    esquece(); Motor.falar([{ quem: 'Tristan', texto: 'No pulses left, and it slipped back to 6, 0, 6. Lock the good weights before you teach. Again!' }]);
   }
 
   // O professor diz o que a IA devia ter feito; a regra decide o resto.
@@ -58,11 +63,36 @@
     if (abriu === alvo) { Motor.som('errado'); return diz('It already does that. No error, nothing to learn.', 'a1'); }
     if (impulsos <= 0) return diz('No pulses left. Try the door.', 'a1');
     const abertas = vg.map((_, i) => zona(i) === 'on');
-    if (!abertas.some(Boolean)) { antes = w.slice(); fase = 'escreve'; q = 0; Motor.som('errado'); return diz('No bridge: the pulse reached no weight.', 'r1'); }
+    if (!abertas.some(Boolean)) { antes = w.slice(); fase = 'escreve'; q = 0; Motor.som('errado'); return diz('No gate says LEARNS: no weight changed.', 'r1'); }
     impulsos--; antes = w.slice(); w = Fisica.aprende(sinal, w, alvo, abertas, LIMIAR);
     fase = 'escreve'; q = 0; Motor.som('empurra');
-    if (igual(antes, w)) diz('Bridged, but that light is off: no voltage, no change.', 'a1');
-    else diz(`Total for ${chave(sinal)}: ${num(Fisica.neuronio(sinal, antes))} → ${num(total(sinal))}`, 'e1');
+    if (igual(antes, w)) diz('That light is off, so its weight cannot change.', 'a1');
+    else diz(`Total for ${chave(sinal)}: ${num(Fisica.neuronio(sinal, antes))} → ${num(total(sinal))}${total(sinal) >= LIMIAR !== alvo ? '' : total(CHAVE) >= LIMIAR ? '. Try the door!' : `. But our key: ${num(total(CHAVE))}`}`, 'e1');
+  }
+
+  // As portas 1 e 3 que ficaram abertas, para o Tristan as nomear.
+  const soltas = () => { const l = [0, 2].filter(i => zona(i) === 'on').map(i => i + 1); return l.length === 2 ? 'Gates 1 and 3 are' : l.length ? `Gate ${l[0]} is` : ''; };
+  // Em que ponto está o jogador, para as dicas do Tristan.
+  function etapa() {
+    const on = i => zona(i) === 'on';
+    if (!sinal) return 'mostrar';
+    if (impulsos <= 0 && (total(CHAVE) < LIMIAR || total(sinal) >= LIMIAR && !igual(sinal, CHAVE))) return 'gasto';
+    if (total(CHAVE) < LIMIAR) return !igual(sinal, CHAVE) ? 'perdida' : on(0) && on(2) ? 'abrir' : 'pontes';
+    if (igual(sinal, CHAVE) || total(sinal) < LIMIAR) return 'porta ' + chave(w);
+    return on(1) && !on(0) && !on(2) ? 'fechar' : 'trancar';
+  }
+  function ajudas() {
+    const e = etapa(), k = sinal && chave(sinal);
+    if (e.startsWith('porta')) return [`Our key gives ${num(total(CHAVE))} now, and the door needs ${LIMIAR}. Let us try it.`, 'Walk right, up to the door.'];
+    return {
+      mostrar: ['Let us see what my AI does with our key. The door is on the right.', 'Walk right, up to the door. It reads our key by itself.'],
+      gasto: ['No pulses left. Walk to the door and my AI will start again from 6, 0, 6.'],
+      pontes: [`Only lit lights add to the total: ${num(total(CHAVE))}, and the door needs ${LIMIAR}. Which weights (the +6 numbers) must grow?`, 'Weights 1 and 3 must grow. Raise their gates until electrons pass: LEARNS.', 'At gates 1 and 3, press E or Q until they say LEARNS, at +0.2 V. Then go to TEACH.'],
+      abrir: ['The gates are ready. Now tell my AI what the door should do: go to TEACH.', 'At TEACH, press E: yes, 1 0 1 should open the door.'],
+      perdida: [`We unlearned the good weights too: our key gives only ${num(total(CHAVE))}. Show it to the door again.`, 'Walk to the door with our key. Then teach it again with gates 1 and 3 on LEARNS.'],
+      trancar: [`Compare ${k} with our key, 1 0 1. Which light makes the difference?`, `Only the middle weight is wrong. ${soltas() ? soltas() + ' still on LEARNS: lock what already works.' : 'Let only that one learn: raise its gate.'}`, 'Gates 1 and 3: press Q until LOCKED. Middle gate: E until LEARNS. Then go to TEACH.'],
+      fechar: [`Only the middle weight can change now. Go to TEACH. Should ${k} open the door?`, `At TEACH, press Q: no, ${k} should not open the door.`]
+    }[e];
   }
 
   // ----- Desenho -----
@@ -132,8 +162,8 @@
     if (fase === 'exame') return Arte.placa(c, passo ? `Surge ${chave(sinal)} at the door...` : 'Your key: 1 0 1', 160, 172, Pixel.P.p);
     if (fase !== 'livre') return;
     if (i >= 0) Arte.placa(c, `E raise   Q lower   ${ESTADO[zona(i)][0] === 'LEARNS' ? 'Electrons pass: it can learn' : zona(i) === 'leak' ? 'Too high: electrons leak' : zona(i) === 'weak' ? 'Too few electrons to learn' : 'No electrons: weight is kept'}`, 160, 172, Pixel.P.a1);
-    else if (naAlavanca()) Arte.placa(c, sinal ? `${chave(sinal)}   E should OPEN   Q should stay SHUT` : 'Show the door your key first', 160, 172, Pixel.P.a1);
-    else Arte.placa(c, viuFalha ? 'Wrong weight: LEARNS   Good weight: LOCKED' : 'Walk to the door and show your key', 160, 172, Pixel.P.n5);
+    else if (naAlavanca()) Arte.placa(c, sinal ? `Should ${chave(sinal)} open the door?   E yes   Q no` : 'Show the door your key first', 160, 172, Pixel.P.a1);
+    else Arte.placa(c, viuFalha && etapa().startsWith('porta') ? 'Walk to the door and test it' : viuFalha ? 'LEARNS: weight can change   LOCKED: it stays' : 'Walk to the door and show your key', 160, 172, Pixel.P.n5);
   }
 
   Motor.nivel({
@@ -141,24 +171,19 @@
     iniciar() {
       fundo = fundo || Arte.chao(PISOS, 3);
       s = { x: 62, y: 136, v: 96, dir: 'lado', lado: 1 }; amigo = { x: 62, y: 120, lado: 1 };
-      esquece(); vg = [-2, -2, -2]; fase = 'livre'; q = passo = 0; antes = null; recado = null; voltas = 0; viuFalha = viuChoque = abre = ganhou = false;
+      esquece(); vg = [-2, -2, -2]; fase = 'livre'; q = passo = 0; antes = null; recado = null; voltas = 0; viuFalha = viuChoque = viuPerda = abre = ganhou = false;
       Motor.falar([
         { quem: 'Tristan', texto: 'The way out! My AI guards that door, but it forgot our key: lit, dark, lit. 1 0 1.' },
         { quem: 'Stivardo', texto: 'So we teach it again: open for 1 0 1, and for nothing else. Andiamo!' }
       ]);
     },
-    dica() {
-      if (!sinal) return 'Walk to the door on the right and let the AI read your key.';
-      if (zona(0) !== 'on' && zona(1) !== 'on' && zona(2) !== 'on') return 'LEARNS means enough electrons pass for the weight to change: +0.2 V. Less is too few, more leaks away.';
-      if (igual(sinal, CHAVE)) return total(CHAVE) >= LIMIAR ? 'Your key gives 15 or more now. Try the door.' : 'Our key should OPEN. Set LEARNS on lights 1 and 3, LOCKED on the middle one, then teach OPEN.';
-      return total(sinal) < LIMIAR ? 'That surge stays out now. Does your key still open the door?' : 'LOCK the weights that already work. LEARNS only on the light our key does not have. Then teach SHUT.';
-    },
+    etapa, ajudas,                                                                           // o motor mostra-as a quem demora na mesma etapa, ou com H
     atualizar(dt) {
       if (Motor.premiu('Escape')) return Motor.mudar(Atrio);
       if (recado && (recado.dura -= dt) <= 0) recado = null;
-      q += dt;
+      const q0 = q; q += dt;
       if (fase === 'exame') {
-        if (q - dt < LE() && q >= LE()) avaliaPasso();
+        if (q0 < LE() && q >= LE()) avaliaPasso();                                             // q - dt podia falhar por arredondamento e a porta abria sem conta
         if (fase === 'exame' && q > (passo ? .65 : 1.1)) {
           abre = false; q = 0;
           if (++passo < FILA.length) sinal = FILA[passo];
