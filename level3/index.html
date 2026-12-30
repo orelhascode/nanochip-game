@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nanochip: The Core</title>
+<meta property="og:title" content="Nanochip: The Core">
+<meta property="og:description" content="Level 3: teach a neuron of memristors to open the door for 1 0 1, and for nothing else.">
+<style>html,body{margin:0;height:100%;background:#05040b;overflow:hidden}body{display:grid;place-items:center}canvas{display:block;image-rendering:pixelated}.toque .menu{display:none!important}</style>
+</head>
+<body>
+<canvas id="jogo" aria-label="Level 3 of the game Nanochip"></canvas>
+<!-- Os mesmos ficheiros do jogo completo, que está na raiz. -->
+<script src="../js/fisica.js"></script>
+<script src="../js/pixel.js"></script>
+<script src="../js/arte.js"></script>
+<script src="../js/notas.js"></script>
+<script src="../js/som.js"></script>
+<script src="../js/musicas.js"></script>
+<script src="../js/motor.js"></script>
+<script src="../js/niveis/nivel3.js"></script>
+<script>
+// CARTÃO — aparece antes do nível e volta no fim, em vez do título e do lobby.
+window.Titulo = window.Atrio = (() => {
+  const { P, R, texto, roda } = Pixel; let m, acordado = false, espera = 0;
+  return {
+    musica: 'festa', forca: .65,
+    iniciar() { m = m || Arte.abismo(3); espera = Motor.feitos.has(3) ? 1.2 : 0; },              // ao ganhar, um Enter a mais não salta o cartão
+    atualizar(dt) { if ((espera -= dt) > 0) return; if (!acordado) { acordado = Som.mudo || !!Som.estado.ctx; return; } if (Motor.premiu('Enter', 'Space')) { Motor.som('confirma'); Motor.mudar(Motor.niveis[0]); } },
+    desenhar(c, t) {
+      const ganhou = Motor.feitos.has(3), toca = Motor.toque;
+      c.drawImage(m.f, 0, 0); Arte.vida(c, m, t);
+      roda(c, 30, 150, 44, 16, t * .5); roda(c, 292, 148, 38, 14, -t * .55);
+      texto(c, 'NANOCHIP', 160, 34, P.c4, 'centro', 5, P.c1); texto(c, ganhou ? 'The door is open. Well done!' : 'Level 3: The Core', 160, 82, ganhou ? P.v1 : P.p, 'centro');
+      Arte.steve(c, { x: 150, y: 126 }, t); Arte.amigo(c, { x: 172, y: 126 }, t);
+      if (Som.mudo) texto(c, toca ? 'Sound off: tap M' : 'Sound off: press M', 314, 6, P.a1, 'dir'); else if (!toca) texto(c, 'M sound', 314, 6, P.n5, 'dir');
+      R(c, P.k, 0, 151, 320, 29); R(c, P.c3, 0, 150, 320, 1);
+      if (t % 1 < .65) texto(c, !acordado ? toca ? 'TAP ANYWHERE' : 'PRESS ANY KEY' : (toca ? 'TAP' : 'PRESS ENTER') + (ganhou ? ' TO PLAY AGAIN' : ' TO PLAY'), 160, 161, P.a1, 'centro');
+    }
+  };
+})();
+</script>
+<script src="../js/toque.js"></script>
+<script>Motor.comecar(Titulo);</script>
+</body>
+</html>
