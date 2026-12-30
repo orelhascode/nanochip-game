@@ -68,5 +68,24 @@ window.Fisica = (() => {
   // Crossbar de memristores: I_j = Σ_i V_i·G_ij (Ohm + Kirchhoff). G[i][j] em S, V em V → A.
   const crossbar = (V, G) => G[0].map((_, j) => V.reduce((s, v, i) => s + v * G[i][j], 0));
 
-  return { kappa, tunel, rayleighCD, etchDepth, etchProfile, resistLoss, bragg, metassuperficie, hemt, skyrmion, DISCOS, crossbar };
+  // Porta do transístor que dá acesso a um memristor (nível 3). Zonas da semana 6, eq. (5) e fig. 11: abaixo de VT não há
+  // canal; acima do teto (+0,34 V) os eletrões extra ficam no AlGaAs. SUPOSIÇÃO de jogo: escrever pede pelo menos 4e11 cm^-2.
+  function ponte(VG, minimo = 4e11) {
+    if (VG > 0.34) return 'leak';
+    const n = hemt(VG); return n <= 0 ? 'off' : n < minimo ? 'weak' : 'on';
+  }
+  // Neurónio de memristores: soma das correntes a favor menos as contra, em µA. `w` são as correntes de cada entrada acesa (µA)
+  // à tensão de leitura Vl; o peso negativo é um segundo memristor, na coluna que se subtrai.
+  function neuronio(entradas, w, Vl = 0.2) {
+    const G = w.map(p => [Math.max(0, p) / Vl * 1e-6, Math.max(0, -p) / Vl * 1e-6]);
+    const [mais, menos] = crossbar(entradas.map(x => x * Vl), G); return Math.round((mais - menos) * 1e9) / 1e3;
+  }
+  // Regra do perceptrão: só um erro muda pesos, e só os das entradas acesas. `abertas` diz que memristores têm a porta aberta.
+  // SUPOSIÇÃO: cada impulso muda sempre `passo` µA (10 µS a 0,2 V); num memristor real os passos não são todos iguais.
+  function aprende(entradas, w, alvo, abertas, limiar = 15, passo = 2, max = 10) {
+    const abriu = neuronio(entradas, w) >= limiar; if (abriu === alvo) return w.slice();
+    return w.map((p, i) => entradas[i] && abertas[i] ? Math.max(-max, Math.min(max, p + (alvo ? passo : -passo))) : p);
+  }
+
+  return { kappa, tunel, rayleighCD, etchDepth, etchProfile, resistLoss, bragg, metassuperficie, hemt, skyrmion, DISCOS, crossbar, ponte, neuronio, aprende };
 })();
