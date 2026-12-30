@@ -55,6 +55,9 @@ window.Musicas = (() => {
   const jukebox = { ...final, nome: 'Saturday (jukebox)', bpm: 104, volta: 0, compassos: final.compassos.slice(4, 20).map(x => ({ ...x, bateria: { taque: '....x.......x...' } })), base: { ...final.base, onda: .25, segunda: null, baixo: [[0, 'R', 3], [8, 'Q', 3]] } };
   // Versão da cutscene do final: introdução, a primeira parte e o fecho (37 s).
   const fecho = { ...final, nome: 'Saturday (ending)', compassos: [...final.compassos.slice(0, 12), ...final.compassos.slice(-6)] };
+  // O mesmo `fecho` em três partes, porque as falas esperam por Enter: as duas primeiras repetem-se.
+  const parte = (nome, a, b, volta) => ({ ...final, nome, volta, compassos: fecho.compassos.slice(a, b) });
+  const fechoEspera = parte('Saturday (waiting)', 0, 4, 0), fechoFesta = parte('Saturday (wedding)', 4, 12, 0), fechoFim = parte('Saturday (last chord)', 12, 18);
 
   // FESTA — a tela inicial, em sol maior: rápida, saltitante e aberta, como um cartaz de feira. A última volta sobe um tom.
   const S1 = 'G4/2 B4/2 D5/2 G5/4 E5/2 D5/4', S2 = 'r/2 E5/2 G#4/2 B4/2 E5/4 D5/4', S3 = 'C5/2 E5/2 A5/4 G5/2 E5/2 C5/4', S4 = 'r/2 D5/2 F#5/2 A5/2 F#5/4 D5/4', S5 = 'B5/3 A5/3 G5/2 D5/4 B4/4', S6 = 'C5/2 E5/2 G5/4 A5/2 G5/2 E5/4', S7 = 'F#5/2 A5/2 C6/2 A5/2 B5/4 A5/4', S8 = 'G5/4 D5/2 B4/2 G5/4 r/4';
@@ -69,5 +72,5 @@ window.Musicas = (() => {
       c('G69', S1, alto), c('E7', S2, alto), c('Am7', S3, alto), c('D7', S4, alto), c('G/B', S5, alto), c('C6', S6, alto), c('D7', S7, alto), c('D7', 'A5/4 F#5/2 D5/2 A5/4 r/4', { bateria: quebra })
     ]
   };
-  return { pensar, grandioso, final, jukebox, fecho, festa };
+  return { pensar, grandioso, final, jukebox, fecho, fechoEspera, fechoFesta, fechoFim, festa };
 })();

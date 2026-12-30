@@ -1,6 +1,6 @@
 // CUTSCENE — Politécnico de Milão, noite. O Professor Stivardo aponta o laser de alta potência a um telemóvel impossível;
 // o café cai no painel, o laser vai ao máximo e o chip dobra o feixe para cima dele. Encolhe e cai lá para dentro.
-// Enter passa ao plano seguinte, Esc salta tudo. Fundos: cenarios.js. Guião: memoria/HISTORIA.md
+// Cada fala espera por Enter (ver `Falas`), Esc salta tudo. Fundos: cenarios.js. Guião: memoria/HISTORIA.md
 window.Cutscene = (() => {
   const { P, R, caixa, linha, elipse, poli, trama, tela, comContorno, silhueta, texto, partir, roda } = Pixel;
   let plano, q;
@@ -35,10 +35,40 @@ window.Cutscene = (() => {
 
   const figura = o => { const [f, c] = tela(120, 132); grande(c, o); return f; };
   const retrato = (c, x, y, o) => comContorno(c, x, y, 120, 132, d => grande(d, o));
+  // FALAS — cada legenda fica no ecrã até se carregar em Enter; serve todas as cutscenes. Uma legenda que só cresce ("Ecco!" → "Ecco! Full size!") conta como a mesma.
+  // `passo` faz andar o tempo q de um plano com `dura` segundos e pára-o no instante antes de a legenda mudar. Enter antes disso acelera até lá.
+  const Falas = (() => {
+    let ativo = false, quem = '', frase = '', segue = false, parado = false, livre = false, rapido = false, q0 = 0, tocado = 0;
+    const limpa = () => { quem = frase = ''; segue = parado = livre = rapido = false; q0 = tocado = 0; };
+    return {
+      comeca() { limpa(); ativo = true; }, acaba() { limpa(); ativo = false; },
+      passo(dt, q, dura, sons) {                                                             // devolve o novo q, ou null quando o plano acaba
+        if (frase && Motor.premiu('Enter', 'Space')) { rapido = !parado; parado = false; livre = true; Motor.som('avanca'); }
+        if (parado) return q0;
+        const novo = q + dt * (rapido ? 10 : 1); q0 = q;
+        if (novo >= dura && frase && !segue && !livre) { parado = true; return q; }
+        Motor.marcas(sons, Math.max(q, tocado), novo); tocado = Math.max(tocado, novo);      // depois de uma espera, nenhum efeito toca duas vezes
+        if (novo < dura) return novo;
+        if (rapido) window.Som?.corta(); limpa(); return null;
+      },
+      // A legenda que se vê agora: a pedida pelo plano ou, à espera de Enter, a anterior. `solta` é para as que não esperam (créditos).
+      legenda(k, t, solta) {
+        if (!ativo || t === frase) return [k, t];
+        if (frase && !segue && !livre && !t.startsWith(frase)) { parado = true; return [quem, frase]; }
+        quem = k; frase = t; segue = !!solta; livre = rapido = false; return [k, t];
+      },
+      botao(c) {
+        if (!ativo || !frase || segue) return; const toca = Motor.toque || matchMedia('(pointer: coarse)').matches, t = toca ? 'Tap ▸' : 'Enter ▸', l = toca ? 36 : 48;
+        caixa(c, 314 - l, 134, l, 13, P.n1, parado ? P.a1 : P.n4); texto(c, t, 314 - l / 2, 137, parado ? P.a1 : P.n5, 'centro');
+      },
+      get parado() { return parado; }, get frase() { return frase; }
+    };
+  })();
   // quem: 's' Stivardo, 'r' Tristan, 'i' a IA, 'n' a Isotta, '' narrador
-  function faixa(c, quem, t) { window.Som?.diz(quem, t || '');                                                              // barras de cinema e legenda
+  function faixa(c, quem, t, solta) { [quem, t] = Falas.legenda(quem, t || '', solta); window.Som?.diz(quem, t);                                                              // barras de cinema e legenda
     R(c, P.k, 0, 0, 320, 14); R(c, P.k, 0, 150, 320, 30); R(c, P.c2, 0, 13, 320, 1); R(c, P.c2, 0, 150, 320, 1); texto(c, 'Esc skip', 314, 3, P.n4, 'dir');
     if (t) { const ls = partir(t, 306); ls.forEach((l, i) => texto(c, l, 160, (ls.length > 1 ? 156 : 161) + i * 11, { s: P.Y, r: P.c3, i: P.m2, n: '#8fe0d0' }[quem] || P.p, 'centro')); }
+    Falas.botao(c);
   }
   function escala(c, valor, nota) { faixa(c, '', ''); texto(c, valor, 160, 154, P.e1, 'centro', 2, P.t0); texto(c, nota, 160, 171, P.p, 'centro'); }
   function raio(c, x0, y0, x1, y1, t) {
@@ -156,14 +186,14 @@ window.Cutscene = (() => {
     get musica() { return plano > 5 && plano < 12 ? 'grandioso' : 'pensar'; },
     get forca() { return plano < 6 ? .25 : plano === 6 ? .65 : plano < 9 ? 1 : plano < 12 ? .8 : .35; },      // a música cresce com o laser e acalma na catedral
     get camadas() { return plano < 3 ? { eco: false, ritmo: false } : undefined; },
-    iniciar() { plano = 0; q = 0; },
+    iniciar() { plano = 0; q = 0; Falas.comeca(); },
     atualizar(dt) {
-      if (Motor.premiu('Escape')) { window.Som?.corta(); return Motor.mudar(Atrio); }
-      Motor.marcas(SONS[plano], q, q + dt); if (Motor.premiu('Enter', 'Space')) window.Som?.corta();
-      q += dt; if (q >= PLANOS[plano][0] || Motor.premiu('Enter', 'Space')) { q = 0; if (++plano >= PLANOS.length) Motor.mudar(Atrio); }
+      if (Motor.premiu('Escape')) { window.Som?.corta(); Falas.acaba(); return Motor.mudar(Atrio); }
+      q = Falas.passo(dt, q, PLANOS[plano][0], SONS[plano]);
+      if (q === null) { q = 0; if (++plano >= PLANOS.length) { Falas.acaba(); Motor.mudar(Atrio); } }
     },
     desenhar(c, t) { PLANOS[Math.min(plano, PLANOS.length - 1)][1](c, q, t); },
-    pecas: { faixa, retrato, figura, telemovel, raio, frente, TX, TY },                      // para as cutscenes do Tristan
+    pecas: { Falas, faixa, retrato, figura, telemovel, raio, frente, TX, TY },                      // para as cutscenes do Tristan
     get plano() { return plano; }, duracao: PLANOS.reduce((s, p) => s + p[0], 0)
   };
 })();

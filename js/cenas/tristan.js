@@ -2,7 +2,7 @@
 // `memoria` passa quando se ganha o nível 2 (Motor.concluir(2)); `autor` passa ao entrar na porta 3 do lobby.
 window.Tristan = (() => {
   const { P, R, caixa, linha, elipse, poli, trama, tela, comContorno, silhueta, texto, acaso } = Pixel;
-  const { faixa, retrato, telemovel, raio, frente, TX, TY } = Cutscene.pecas, { brilho } = Cenarios;
+  const { Falas, faixa, retrato, telemovel, raio, frente, TX, TY } = Cutscene.pecas, { brilho } = Cenarios;
   const T = '#a87848', H = '#cf9f68', U = '#7d5532', B = '#b98455', V = '#7a3148', Z = '#4d1d33', CASTANHO = '#5a3218';   // cores do Tristan, iguais às de arte.js
 
   // O Tristan em grande plano, virado para a direita: mais alto e mais magro do que o Stivardo.
@@ -183,18 +183,18 @@ window.Tristan = (() => {
     }]
   ];
 
-  // Transforma uma lista de planos numa cena. Enter passa ao plano seguinte, Esc salta tudo.
-  // sons: plano → [[instante, efeito], ...]. musicas: a música de cada plano (null é silêncio).
+  // Transforma uma lista de planos numa cena. Cada fala espera por Enter (`Falas`, em cutscene.js), Esc salta tudo.
+  // sons: plano → [[instante, efeito], ...]. musicas: a música de cada plano (null é silêncio), ou uma função de q que a diz.
   // forcas: quanto pesa a música em cada plano, de 0 (calmo) a 1 (intenso); sem valor, decide a música.
   function filme(planos, sons, musicas, depois, forcas = []) {
     let n = 0, q = 0;
     return {
-      get musica() { return musicas[n]; }, get forca() { return forcas[n]; },
-      iniciar() { n = 0; q = 0; },
+      get musica() { const m = musicas[n]; return typeof m === 'function' ? m(q) : m; }, get forca() { return forcas[n]; },
+      iniciar() { n = 0; q = 0; Falas.comeca(); },
       atualizar(dt) {
-        if (Motor.premiu('Escape')) { window.Som?.corta(); return depois(); }
-        Motor.marcas(sons[n], q, q + dt); if (Motor.premiu('Enter', 'Space')) window.Som?.corta();
-        q += dt; if (q >= planos[n][1] || Motor.premiu('Enter', 'Space')) { q = 0; if (++n >= planos.length) { n = planos.length - 1; depois(); } }
+        if (Motor.premiu('Escape')) { window.Som?.corta(); Falas.acaba(); return depois(); }
+        q = Falas.passo(dt, q, planos[n][1], sons[n]);
+        if (q === null) { q = 0; if (++n >= planos.length) { n = planos.length - 1; Falas.acaba(); depois(); } }
       },
       desenhar(c, t) { planos[n][2](c, q, t); },
       get plano() { return n; }, duracao: planos.reduce((s, p) => s + p[1], 0)

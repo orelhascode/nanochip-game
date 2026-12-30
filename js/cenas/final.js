@@ -52,7 +52,7 @@ window.Final = (() => {
   const boneco2 = (c, f, x, y, esc, volta = 0) => { const l = Math.max(1, Math.round(f.width * esc)), a = Math.max(1, Math.round(f.height * esc)); c.save(); c.translate(Math.round(x), Math.round(y)); c.rotate(Math.round(volta) * Math.PI / 2); c.drawImage(f, -l >> 1, -a >> 1, l, a); c.restore(); };
   const luz = (c, x, y, r, k, acesa) => { elipse(c, P.c3, x, y, r + 4); elipse(c, P.k, x, y, r + 2); elipse(c, acesa ? k : P.n2, x, y, r); if (acesa) R(c, BR, x - r / 2, y - r * .7, r * .4, r * .35); };
 
-  // Os tempos seguem a música `fecho`, que começa no plano 4: a frase da Isotta cai no primeiro compasso alegre e a luz do meio no último acorde.
+  // A música espera pelas falas: `fechoEspera` repete-se até a Isotta falar, `fechoFesta` até ao último plano, e `fechoFim` acaba com a luz do meio (q = 10,2 s).
   const PLANOS = [
     ['1. A chave: aceso, apagado, aceso', 5.2, (c, q, t) => {
       por(c, 'nucleo', d => { d.drawImage(Arte.abismo(3).f, 0, 0); brilho(d, P.e1, 160, 76, 150, 70); R(d, P.k, 0, 134, 320, 17); R(d, '#3d2442', 0, 135, 320, 15); R(d, P.c3, 0, 135, 320, 1); });
@@ -106,14 +106,14 @@ window.Final = (() => {
       R(c, P.k, 104, 34, 112, 88); caixa(c, 105, 35, 110, 86, P.n4); R(c, P.n0, 110, 40, 100, 76); for (const [y, l] of [[48, 60], [108, 72]]) { R(c, P.t1, 116, y, l, 1); R(c, P.t2, 116 + l, y - 1, 3, 3); } [P.r1, P.v1, P.e1].forEach((k, i) => luz(c, 130 + i * 30, 78, 8, k, i !== 1 || acende));
       poli(c, P.w, [[232, 126], [236, 108], [262, 108], [266, 126]]); R(c, P.g, 236, 118, 26, 1); texto(c, '10', 249, 98, P.a1, 'centro'); R(c, P.r1, 248, 106, 3, 3);                                    // a fatia de bolo que ela guardou
       if (q > .4) texto(c, 'THE END', 160, 18, P.c4, 'centro', 2, P.c0);
-      q > 10.9 ? faixa(c, 'i', 'Congratulations, author.') : faixa(c, '', q < .8 ? '' : q < 3.8 ? 'NANOCHIP' : q < 6.8 ? 'Nanotechnologies and Nanoelectronics, IST, 2026/27' : q < 9.8 ? 'Music: old consoles, and love for Manfredo Fest' : '');
+      q > 10.9 ? faixa(c, 'i', 'Congratulations, author.') : faixa(c, '', q < .8 ? '' : q < 3.8 ? 'NANOCHIP' : q < 6.8 ? 'Nanotechnologies and Nanoelectronics, IST, 2026/27' : q < 9.8 ? 'Music: old consoles, and love for Manfredo Fest' : '', true);
     }]
   ];
 
   // A IA e a chave em silêncio; a subida com a música grande; daí ao fim, a canção deles.
   const vezes = (a, passo, k, e) => Array.from({ length: k }, (_, i) => [a + i * passo, e]);
   const filme = Tristan.pecas.filme(PLANOS, { 0: [[1, 'certo'], [1.4, 'cristal']], 1: [[.05, 'encolhe'], [3.5, 'entra']], 2: [[.1, 'estoura'], [.9, 'pousa'], ...vezes(3.9, .5, 2, 'vibra')], 3: [[.6, 'mensagem'], [1.3, 'mensagem'], [2, 'mensagem']], 5: [[2.4, 'cristal']], 7: [[10.2, 'cristal']] },
-    [null, 'grandioso', null, 'fecho', 'fecho', 'fecho', 'fecho', 'fecho'], () => {
+    [null, 'grandioso', null, 'fechoEspera', q => q < 3.5 ? 'fechoEspera' : 'fechoFesta', 'fechoFesta', 'fechoFesta', 'fechoFim'], () => {
       Motor.feitos.clear(); Object.assign(Tristan.historia, { lembra: false, sabeTudo: false, jukebox: false }); Atrio.limpa(); Motor.mudar(Titulo);                // o próximo jogador começa do zero
     }, [undefined, 1, undefined, .3, .4, .75, .6, .7]);
   Motor.aoConcluir[3] = () => filme;
