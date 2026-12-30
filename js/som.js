@@ -216,7 +216,21 @@ window.Som = (() => {
   // ---------- Tocar: agenda 150 ms à frente, a cada 25 ms ----------
   let ctx, geral, b, fx, atual = null, mudo = false, volume = .8, tensao = 0;
   try { mudo = localStorage.getItem('nanochip-mudo') === '1'; } catch { /* sem armazenamento: começa com som */ }
-  function abre() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); geral = ctx.createGain(); geral.gain.value = mudo ? 0 : 1; geral.connect(ctx.destination); b = banda(ctx, geral); fx = banda(ctx, geral); setTimeout(() => notasDe(ctx)); } if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); }
+  // iPhone e iPad: com o botão de silêncio ligado, calam o som das páginas, a não ser que elas digam que são um leitor de música.
+  // Os iOS recentes têm `audioSession` para o dizer; nos antigos, um <audio> mudo em ciclo faz o mesmo efeito.
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); let mudinho = null;
+  function leitor() {
+    try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch { /* segue para o plano antigo */ }
+    if (!IOS) return;
+    if (!mudinho) {
+      const n = 4000, v = new DataView(new ArrayBuffer(44 + n)), txt = (i, t) => [...t].forEach((l, k) => v.setUint8(i + k, l.charCodeAt(0)));   // WAV de meio segundo em silêncio, 8 bits, 8 kHz
+      txt(0, 'RIFF'); v.setUint32(4, 36 + n, true); txt(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); txt(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      mudinho = new Audio(URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }))); mudinho.loop = true; mudinho.setAttribute('playsinline', '');
+    }
+    if (mudinho.paused) mudinho.play().catch(() => { /* só arranca dentro de um toque; tenta no seguinte */ });
+  }
+  function abre() { leitor(); if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); geral = ctx.createGain(); geral.gain.value = mudo ? 0 : 1; geral.connect(ctx.destination); b = banda(ctx, geral); fx = banda(ctx, geral); setTimeout(() => notasDe(ctx)); } if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); }   // no iOS também pode estar 'interrupted', depois de uma chamada
   const desvanece = q => { q.mesa.gain.cancelScheduledValues(ctx.currentTime); q.mesa.gain.setTargetAtTime(0, ctx.currentTime, .06); setTimeout(() => q.mesa.disconnect(), 500); };
   function para() { if (!atual) return; clearInterval(atual.id); desvanece(b); b = banda(ctx, geral); atual = null; }
   function toca(mu, camadas) {
@@ -276,7 +290,7 @@ window.Som = (() => {
   async function rendeVoz(quem, texto, vez = 0) { const v = VOZES[quemE(quem)], o = new OfflineAudioContext(1, Math.ceil(44100 * (duraFala(quem, texto) + (v.eco ? 1.5 : .4))), 44100); banda(o, o.destination).fala(.05, v, texto, vez); return o.startRendering(); }
   function corta() { if (ctx) { cala(); desvanece(fx); fx = banda(ctx, geral); } }                       // cala os efeitos compridos
   function alterna() { mudo = !mudo; if (ctx) geral.gain.setTargetAtTime(mudo ? 0 : 1, ctx.currentTime, .02); try { localStorage.setItem('nanochip-mudo', mudo ? '1' : '0'); } catch { /* fica só para esta vez */ } return mudo; }
-  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { ctx.suspend(); mudinho?.pause(); } else abre(); });
   // Desenha um efeito em memória, para o medir.
   async function rendeEfeito(nome) { const o = new OfflineAudioContext(1, 44100 * 5, 44100), velho = fx; fx = banda(o, o.destination); EFEITOS[nome](.01); fx = velho; return o.startRendering(); }
   function posicao() { if (!atual) return null; const { p } = atual; let x = (ctx.currentTime - atual.zero) / p.passo; if (atual.p.mu.volta !== undefined && x > p.total) x = p.volta + (x - p.total) % (p.total - p.volta); return Math.max(0, x); }

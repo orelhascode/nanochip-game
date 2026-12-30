@@ -32,7 +32,7 @@ window.Titulo = (() => {
       [[34 + b, P.t0], [27 + b, P.t1]].forEach(([r, k]) => elipse(c, k, 160, 113, r, r * .72)); Arte.emblema(c, 160, 113, true);
       c.drawImage(logo, 28, 20 + Math.round(Math.sin(t * 1.6) * 1.5));
       R(c, P.k, 0, 159, 320, 21); R(c, P.c3, 0, 158, 320, 1);
-      if (!Motor.toque) texto(c, 'M sound', 314, 6, P.n5, 'dir');
+      if (window.Som?.mudo) texto(c, Motor.toque ? 'Sound off: tap M' : 'Sound off: press M', 314, 6, P.a1, 'dir'); else if (!Motor.toque) texto(c, 'M sound', 314, 6, P.n5, 'dir');
       if (t % 1 < .65) texto(c, acordado ? Motor.toque ? 'TAP TO PLAY' : 'PRESS ENTER' : Motor.toque ? 'TAP ANYWHERE' : 'PRESS ANY KEY', 160, Motor.toque ? 166 : 162, P.a1, 'centro');
       if (!Motor.toque) texto(c, '1 2 3 levels   4 5 story   6 house   7 end', 160, 172, P.n5, 'centro');
     }
