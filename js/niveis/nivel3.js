@@ -174,7 +174,13 @@
       esquece(); vg = [-2, -2, -2]; fase = 'livre'; q = passo = 0; antes = null; recado = null; voltas = 0; viuFalha = viuChoque = viuPerda = abre = ganhou = false;
       Motor.falar([
         { quem: 'Tristan', texto: 'The way out! My AI guards that door, but it forgot our key: lit, dark, lit. 1 0 1.' },
-        { quem: 'Stivardo', texto: 'So we teach it again: open for 1 0 1, and for nothing else. Andiamo!' }
+        { quem: 'Stivardo', texto: 'And how does it decide who gets in?' },
+        { quem: 'Tristan', texto: 'By current. Each lit light sends a current through its weight, the number next to it. The tank adds them up.' },
+        { quem: 'Tristan', texto: `The gold line is the minimum: ${LIMIAR} µA opens the door. Our key gives only 6 + 6 = 12.` },
+        { quem: 'Tristan', texto: `So 1 0 1 must reach ${LIMIAR}, and every other pattern must stay below. That is what we have to teach.` },
+        { quem: 'Tristan', texto: 'The gates choose which weights learn. On LEARNS, a weight can change. On LOCKED, it stays as it is.' },
+        { quem: 'Stivardo', texto: 'So we change the wrong weights and lock the good ones. Andiamo!' },
+        { quem: 'Tristan', texto: 'First, walk to the door and show it our key.' }
       ]);
     },
     etapa, ajudas,                                                                           // o motor mostra-as a quem demora na mesma etapa, ou com H
